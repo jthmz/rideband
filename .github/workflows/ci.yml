@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-protocol-and-simulator:
+    name: Test Band Protocol & Simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Band 11 protocol tests
+        working-directory: band-app
+        run: npm test
+      - name: Run RideBand Studio simulator tests
+        working-directory: simulator
+        run: npm test
+
+  build-android:
+    name: Build Android Companion APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build Debug APK
+        working-directory: android-app
+        run: gradle assembleDebug --stacktrace
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rideband-android-debug-apk
+          path: android-app/app/build/outputs/apk/debug/*.apk
+
+  build-band-rpk:
+    name: Build Xiaomi Band 11 QuickApp (.rpk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate ephemeral debug signing cert
+        working-directory: band-app
+        run: |
+          mkdir -p sign/debug
+          openssl req -newkey rsa:2048 -nodes -keyout sign/debug/private.pem \
+            -x509 -days 3650 -out sign/debug/certificate.pem \
+            -subj "/CN=RideBand Debug/O=RideBand/C=US"
+      - name: Install aiot-toolkit and build .rpk
+        working-directory: band-app
+        run: |
+          npm install --no-save aiot-toolkit
+          npx aiot build
+      - name: Upload Band 11 .rpk
+        uses: actions/upload-artifact@v4
+        with:
+          name: rideband-band11-rpk
+          path: band-app/dist/*.rpk

@@ -1,0 +1,10 @@
+<script>
+export default {
+  onCreate() {
+    console.info('[RideBand] App created')
+  },
+  onDestroy() {
+    console.info('[RideBand] App destroyed')
+  }
+}
+</script>

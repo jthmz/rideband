@@ -1,0 +1,14 @@
+{
+  "name": "rideband-studio-simulator",
+  "version": "1.0.0",
+  "description": "Zero-dependency Live Band 11 & Phone Cockpit Web Simulator for RideBand v1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test-simulator.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

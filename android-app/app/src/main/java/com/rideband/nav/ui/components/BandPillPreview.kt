@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.rideband.nav.model.ConnectionStatus
 import com.rideband.nav.model.MapAnchor
 import com.rideband.nav.model.RideUiState
-import com.rideband.nav.ui.theme.RideColors
+import com.rideband.nav.ui.theme.MaxapacityColors
 import com.rideband.nav.ui.theme.RideTextStyles
 import java.util.Locale
 import kotlin.math.cos
@@ -62,13 +62,13 @@ fun BandPillPreview(
     val imageBitmap = remember(previewBitmap) { previewBitmap?.asImageBitmap() }
     val statusColor = remember(state.connectionStatus, state.rideActive) {
         when {
-            state.connectionStatus == ConnectionStatus.ERROR -> RideColors.DangerCoral
-            state.connectionStatus == ConnectionStatus.CONNECTED && state.rideActive -> RideColors.Emerald
-            state.connectionStatus == ConnectionStatus.CONNECTED -> RideColors.ElectricCyan
+            state.connectionStatus == ConnectionStatus.ERROR -> MaxapacityColors.ErrorRed
+            state.connectionStatus == ConnectionStatus.CONNECTED && state.rideActive -> MaxapacityColors.OkEmerald
+            state.connectionStatus == ConnectionStatus.CONNECTED -> MaxapacityColors.TronCyan
             state.connectionStatus == ConnectionStatus.CONNECTING ||
-                state.connectionStatus == ConnectionStatus.AUTHENTICATING -> RideColors.Amber
-            state.rideActive -> RideColors.ElectricCyan
-            else -> RideColors.DimSteel
+                state.connectionStatus == ConnectionStatus.AUTHENTICATING -> MaxapacityColors.WarnAmber
+            state.rideActive -> MaxapacityColors.VoltageYellow
+            else -> MaxapacityColors.DimGraphite
         }
     }
 
@@ -76,10 +76,10 @@ fun BandPillPreview(
     val bezelBrush = remember {
         Brush.linearGradient(
             colors = listOf(
-                RideColors.BezelOuter,
-                RideColors.BezelMid,
-                Color(0xFF334155),
-                RideColors.BezelInner
+                MaxapacityColors.BezelChrome.copy(alpha = 0.72f),
+                MaxapacityColors.BezelOuter,
+                MaxapacityColors.BezelMid,
+                MaxapacityColors.BezelInner
             )
         )
     }
@@ -88,24 +88,32 @@ fun BandPillPreview(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Metallic Graphite Xiaomi Smart Band 11 Bezel
+        // Neo-Chrome / Graphite Xiaomi Smart Band 11 Hardware Bezel (212:520)
         Box(
             modifier = Modifier
                 .width(pillWidth)
                 .aspectRatio(BAND_ASPECT_RATIO)
                 .clip(pillShape)
-                .background(RideColors.PureBlack)
+                .background(MaxapacityColors.PureBlack)
                 .border(width = 3.dp, brush = bezelBrush, shape = pillShape)
                 .padding(3.5.dp)
                 .clip(pillShape)
-                .background(RideColors.PureBlack)
-                .border(width = 0.75.dp, color = Color(0x40FFFFFF), shape = pillShape)
+                .background(MaxapacityColors.PureBlack)
+                .border(
+                    width = 0.75.dp,
+                    color = if (state.rideActive) {
+                        MaxapacityColors.VoltageYellow.copy(alpha = 0.55f)
+                    } else {
+                        MaxapacityColors.ChromeSilver.copy(alpha = 0.28f)
+                    },
+                    shape = pillShape
+                )
         ) {
-            // 1. Live streamed raster bitmap OR sleek dark AMOLED vector grid placeholder
+            // 1. Live streamed raster bitmap OR MAXAPACITY dark AMOLED vector grid placeholder
             if (imageBitmap != null) {
                 Image(
                     bitmap = imageBitmap,
-                    contentDescription = "Xiaomi Smart Band 11 live map frame",
+                    contentDescription = "MAXAPACITY Xiaomi Smart Band 11 live map frame",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -119,7 +127,7 @@ fun BandPillPreview(
                 )
             }
 
-            // 2. Projected live rider chevron arrow matching wrist screen projection
+            // 2. Projected live rider chevron arrow matching MAXAPACITY Band 11 screen
             RiderChevronCanvas(
                 lat = state.latitude,
                 lon = state.longitude,
@@ -130,55 +138,75 @@ fun BandPillPreview(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // 3. Top speed capsule mirroring wrist HUD
+            // 3. Top MAXAPACITY micro-label + Voltage Yellow speed capsule mirroring wrist HUD
             Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(top = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                Text(
+                    text = "MAXAPACITY",
+                    color = MaxapacityColors.ChromeSilver.copy(alpha = 0.88f),
+                    fontSize = 5.sp,
+                    lineHeight = 6.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip
+                )
+
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color(0xD905080D))
-                        .border(0.75.dp, RideColors.SubtleBorder, RoundedCornerShape(50))
-                        .padding(horizontal = 7.dp, vertical = 2.5.dp),
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xE60B0B0E))
+                        .border(
+                            width = 0.85.dp,
+                            color = MaxapacityColors.VoltageYellow.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(6.dp)
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(5.dp)
+                            .size(4.5.dp)
                             .clip(CircleShape)
                             .background(statusColor)
                     )
                     Text(
                         text = "${state.speedKmh.roundToInt()}",
-                        style = RideTextStyles.PillSpeed.copy(fontSize = 13.sp, lineHeight = 14.sp)
+                        style = RideTextStyles.PillSpeed.copy(
+                            color = MaxapacityColors.VoltageYellow,
+                            fontSize = 13.sp,
+                            lineHeight = 14.sp
+                        )
                     )
                     Text(
-                        text = "km/h",
-                        color = RideColors.MutedSteel,
-                        fontSize = 7.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "KM/H",
+                        color = MaxapacityColors.MutedGraphite,
+                        fontSize = 6.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.4.sp,
                         maxLines = 1
                     )
                 }
 
                 val nextTurn = state.optionalRoute?.nextTurn
                 if (nextTurn != null) {
-                    Spacer(modifier = Modifier.height(3.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0xE0002B36))
-                            .border(0.6.dp, RideColors.ElectricCyan, RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xEB0B0B0E))
+                            .border(0.75.dp, MaxapacityColors.TronCyan, RoundedCornerShape(5.dp))
                             .padding(horizontal = 5.dp, vertical = 1.dp)
                     ) {
                         Text(
                             text = "${turnGlyph(nextTurn.icon)} ${formatShortMeters(nextTurn.distMeters)}",
-                            color = RideColors.ElectricCyan,
-                            fontSize = 7.5.sp,
+                            color = MaxapacityColors.TronCyan,
+                            fontSize = 7.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Clip
@@ -187,14 +215,18 @@ fun BandPillPreview(
                 }
             }
 
-            // 4. Bottom zoom & mode indicator mirroring wrist HUD
+            // 4. Bottom zoom & Tron Cyan heading/mode indicator mirroring wrist HUD
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 8.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xD905080D))
-                    .border(0.75.dp, RideColors.SubtleBorder, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xE60B0B0E))
+                    .border(
+                        width = 0.75.dp,
+                        color = MaxapacityColors.TronCyan.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(6.dp)
+                    )
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -202,17 +234,19 @@ fun BandPillPreview(
                 Text(
                     text = "Z${state.zoom}",
                     style = RideTextStyles.MetricCaption.copy(
-                        color = RideColors.CrispWhite,
-                        fontSize = 8.sp,
+                        color = MaxapacityColors.WarmInk,
+                        fontSize = 7.5.sp,
+                        letterSpacing = 0.5.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 )
                 Text(
                     text = if (state.headingUp) "HU" else "NU",
                     style = RideTextStyles.MetricCaption.copy(
-                        color = RideColors.ElectricCyan,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        color = MaxapacityColors.TronCyan,
+                        fontSize = 7.5.sp,
+                        letterSpacing = 0.5.sp,
+                        fontWeight = FontWeight.Black
                     )
                 )
                 if (state.keepBandScreenOn) {
@@ -220,7 +254,7 @@ fun BandPillPreview(
                         modifier = Modifier
                             .size(4.5.dp)
                             .clip(CircleShape)
-                            .background(RideColors.Emerald)
+                            .background(MaxapacityColors.OkEmerald)
                     )
                 }
             }
@@ -228,38 +262,39 @@ fun BandPillPreview(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Compact stats pill underneath
+        // Compact angular race-team stats tag underneath
         val kbText = if (state.frameStats.bytes > 0) {
             String.format(Locale.US, "%.1f KB", state.frameStats.bytes / 1024f)
         } else {
             "READY"
         }
         val chunksText = if (state.frameStats.chunks > 0) {
-            "${state.frameStats.chunks}ch"
+            "${state.frameStats.chunks}CH"
         } else {
             "212×520"
         }
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(RideColors.CockpitGlassTranslucent)
-                .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(50))
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaxapacityColors.GraphiteGlass)
+                .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(8.dp))
                 .padding(horizontal = 8.dp, vertical = 3.5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(5.5.dp)
                     .clip(CircleShape)
                     .background(statusColor)
             )
             Text(
                 text = "$kbText · $chunksText",
                 style = RideTextStyles.MetricCaption.copy(
-                    color = RideColors.CrispWhite,
-                    fontSize = 9.5.sp
+                    color = MaxapacityColors.WarmInk,
+                    fontSize = 8.5.sp,
+                    letterSpacing = 0.8.sp
                 ),
                 maxLines = 1
             )
@@ -276,10 +311,10 @@ private fun IdleBandVectorMap(
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
-        val bgColor = if (darkStyle) Color(0xFF060B14) else Color(0xFFE2E8F0)
-        val gridColor = if (darkStyle) Color(0xFF101D30) else Color(0xFFCBD5E1)
-        val roadSecondary = if (darkStyle) Color(0xFF1C3350) else Color(0xFF94A3B8)
-        val roadPrimary = if (darkStyle) Color(0xFF284B70) else Color(0xFF64748B)
+        val bgColor = if (darkStyle) MaxapacityColors.CockpitDeep else Color(0xFFE6E8EC)
+        val gridColor = if (darkStyle) Color(0xFF1A1A22) else Color(0xFFCFD4DC)
+        val roadSecondary = if (darkStyle) Color(0xFF2B2B35) else Color(0xFF9EA5B2)
+        val roadPrimary = if (darkStyle) Color(0xFF3E3E4C) else Color(0xFF6B7280)
 
         drawRect(color = bgColor)
 
@@ -321,7 +356,7 @@ private fun IdleBandVectorMap(
             }
             drawPath(
                 path = mainRoad,
-                color = if (hasRoute) RideColors.ElectricCyan else roadPrimary,
+                color = if (hasRoute) MaxapacityColors.TronCyan else roadPrimary,
                 style = Stroke(
                     width = if (hasRoute) 4.5f else 5f,
                     cap = StrokeCap.Round,
@@ -356,39 +391,48 @@ private fun RiderChevronCanvas(
 
         val cx = bandX * sx
         val cy = bandY * sy
-        val radius = (size.width * 0.14f).coerceIn(9f, 22f)
-        val accent = if (rideActive) RideColors.Emerald else RideColors.ElectricCyan
+        val radius = (size.width * 0.145f).coerceIn(9f, 22f)
 
-        // Ambient halo around rider chevron
+        // Trailing Tron Cyan directional energy halo ("yellow leads, cyan trails")
         drawCircle(
-            color = accent.copy(alpha = 0.24f),
-            radius = radius * 1.55f,
+            color = MaxapacityColors.TronCyan.copy(alpha = if (rideActive) 0.30f else 0.20f),
+            radius = radius * 1.6f,
             center = Offset(cx, cy)
         )
 
         rotate(degrees = arrowDeg, pivot = Offset(cx, cy)) {
+            // Subtle Tron Cyan directional ray ahead of rider
+            drawLine(
+                color = MaxapacityColors.TronCyan.copy(alpha = 0.85f),
+                start = Offset(cx, cy - radius * 1.05f),
+                end = Offset(cx, cy - radius * 2.25f),
+                strokeWidth = 2.2f,
+                cap = StrokeCap.Round
+            )
+
             val chevron = Path().apply {
-                moveTo(cx, cy - radius * 1.15f)
-                lineTo(cx + radius * 0.88f, cy + radius * 0.92f)
-                lineTo(cx, cy + radius * 0.42f)
-                lineTo(cx - radius * 0.88f, cy + radius * 0.92f)
+                moveTo(cx, cy - radius * 1.18f)
+                lineTo(cx + radius * 0.90f, cy + radius * 0.92f)
+                lineTo(cx, cy + radius * 0.40f)
+                lineTo(cx - radius * 0.90f, cy + radius * 0.92f)
                 close()
             }
-            // High-contrast obsidian outline for daylight readability
+            // High-contrast dark ink outline for daylight readability
             drawPath(
                 path = chevron,
-                color = RideColors.PureBlack,
-                style = Stroke(width = 3.5f, join = StrokeJoin.Round)
+                color = MaxapacityColors.DarkInk,
+                style = Stroke(width = 3.6f, join = StrokeJoin.Miter)
             )
+            // Voltage Yellow core chevron
             drawPath(
                 path = chevron,
-                color = accent
+                color = MaxapacityColors.VoltageYellow
             )
-            // Crisp white center highlight
+            // Neo-chrome precision center pip
             drawCircle(
-                color = RideColors.CrispWhite,
+                color = MaxapacityColors.DarkInk,
                 radius = radius * 0.20f,
-                center = Offset(cx, cy - radius * 0.08f)
+                center = Offset(cx, cy - radius * 0.06f)
             )
         }
     }

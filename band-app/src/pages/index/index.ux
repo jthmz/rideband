@@ -3,7 +3,7 @@
     <!-- Layer 1: Full-bleed edge-to-edge 212x520 map raster (double-buffered) -->
     <image class="map-image" src="{{mapSrc}}"></image>
 
-    <!-- Layer 2: Rider accuracy/pulse ring + rotated chevron overlay -->
+    <!-- Layer 2: Rider accuracy/pulse ring + rotated Voltage Yellow chevron -->
     <div
       if="{{showRider}}"
       class="rider-ring"
@@ -19,10 +19,12 @@
     <!-- Layer 3: Waiting / Connecting overlay before first live map frame -->
     <div if="{{!hasMap}}" class="waiting-wrap" onclick="onTapRefresh">
       <div class="waiting-card">
+        <div class="waiting-accent-bar"></div>
         <div class="waiting-header">
           <div class="status-dot" style="background-color: {{connDotColor}};"></div>
-          <text class="waiting-brand">RIDEBAND</text>
+          <text class="waiting-brand">MAXAPACITY</text>
         </div>
+        <text class="waiting-sub">FREE-RIDE NAV</text>
         <text class="waiting-status">{{connStatusText}}</text>
         <text class="waiting-tip">{{waitingTip}}</text>
       </div>
@@ -30,19 +32,23 @@
 
     <!-- Layer 4: Top pill-safe translucent HUD (y >= 46px) -->
     <div class="top-hud" onclick="onTapRefresh">
-      <div class="hud-top-row">
+      <div class="hud-brand-row">
         <div class="conn-dot" style="background-color: {{connDotColor}};"></div>
+        <text class="hud-brand">MAXAPACITY</text>
+      </div>
+
+      <div class="speed-row">
+        <text class="speed-value">{{speedDisplay}}</text>
+        <text class="speed-unit">KM/H</text>
+      </div>
+
+      <div class="hud-cue-row">
         <div if="{{hasTurn}}" class="turn-badge">
           <text class="turn-badge-text">{{turnBannerText}}</text>
         </div>
         <div else class="mode-badge">
           <text class="mode-badge-text">{{modeLabel}}</text>
         </div>
-      </div>
-
-      <div class="speed-row">
-        <text class="speed-value">{{speedDisplay}}</text>
-        <text class="speed-unit">km/h</text>
       </div>
 
       <text class="road-name">{{roadDisplay}}</text>
@@ -56,11 +62,11 @@
       <div class="ctrl-btn" onclick="onZoomIn">
         <text class="ctrl-symbol">+</text>
       </div>
-      <div class="{{headingUp ? 'ctrl-btn ctrl-btn-active' : 'ctrl-btn'}}" onclick="onToggleHeading">
-        <text class="{{headingUp ? 'ctrl-label ctrl-label-active' : 'ctrl-label'}}">{{headingUp ? 'HDG' : 'N-UP'}}</text>
+      <div class="{{headingUp ? 'ctrl-btn ctrl-btn-hdg-active' : 'ctrl-btn'}}" onclick="onToggleHeading">
+        <text class="{{headingUp ? 'ctrl-label ctrl-label-dark' : 'ctrl-label'}}">{{headingUp ? 'HDG' : 'N-UP'}}</text>
       </div>
-      <div class="{{keepScreenOn ? 'ctrl-btn ctrl-btn-active' : 'ctrl-btn'}}" onclick="onToggleKeepOn">
-        <text class="{{keepScreenOn ? 'ctrl-label ctrl-label-active' : 'ctrl-label'}}">AOD</text>
+      <div class="{{keepScreenOn ? 'ctrl-btn ctrl-btn-aod-active' : 'ctrl-btn'}}" onclick="onToggleKeepOn">
+        <text class="{{keepScreenOn ? 'ctrl-label ctrl-label-dark' : 'ctrl-label'}}">AOD</text>
       </div>
     </div>
   </stack>
@@ -100,9 +106,9 @@ export default {
     mapSrc: PLACEHOLDER_MAP,
     hasMap: false,
     connected: false,
-    connDotColor: '#FFB300',
+    connDotColor: '#FFEA19',
     connStatusText: 'CONNECTING...',
-    waitingTip: 'Open RideBand on phone',
+    waitingTip: 'Open MAXAPACITY on phone',
 
     // Navigation & telemetry HUD state
     speedDisplay: '0',
@@ -158,11 +164,11 @@ export default {
       brightness.setKeepScreenOn({
         keepScreenOn: this.keepScreenOn,
         fail: (data, code) => {
-          console.warn('[RideBand] setKeepScreenOn failed:', code, data)
+          console.warn('[MAXAPACITY] setKeepScreenOn failed:', code, data)
         }
       })
     } catch (err) {
-      console.warn('[RideBand] brightness unavailable:', err)
+      console.warn('[MAXAPACITY] brightness unavailable:', err)
     }
   },
 
@@ -230,7 +236,7 @@ export default {
         })
       }
     } catch (err) {
-      console.error('[RideBand] interconnect init error:', err)
+      console.error('[MAXAPACITY] interconnect init error:', err)
       this._setConnected(false)
       this.connStatusText = 'LINK UNAVAILABLE'
     }
@@ -248,14 +254,14 @@ export default {
   _setConnected(isConnected) {
     this.connected = !!isConnected
     if (this.connected) {
-      this.connDotColor = '#00E676'
-      this.connStatusText = this.hasMap ? 'LIVE' : 'SYNCING MAP...'
+      this.connDotColor = '#1FE0FA'
+      this.connStatusText = this.hasMap ? 'LINK LIVE' : 'SYNCING MAP...'
       this.waitingTip = 'Connected · Awaiting first frame'
     } else {
-      this.connDotColor = '#FF5252'
+      this.connDotColor = '#FFEA19'
       if (!this.hasMap) {
         this.connStatusText = 'WAITING FOR PHONE'
-        this.waitingTip = 'Open RideBand on phone'
+        this.waitingTip = 'Open MAXAPACITY on phone'
       }
     }
   },
@@ -267,11 +273,11 @@ export default {
       this._conn.send({
         data: JSON.stringify(env),
         fail: (data, code) => {
-          console.warn('[RideBand] send failed:', type, code, data)
+          console.warn('[MAXAPACITY] send failed:', type, code, data)
         }
       })
     } catch (err) {
-      console.warn('[RideBand] send exception:', type, err)
+      console.warn('[MAXAPACITY] send exception:', type, err)
     }
   },
 
@@ -385,7 +391,7 @@ export default {
         this._activeSlot = nextSlot
         this.mapSrc = nextUri
         this.hasMap = true
-        this.connStatusText = 'LIVE'
+        this.connStatusText = 'LINK LIVE'
 
         if (anchor) {
           if (typeof anchor.zoom === 'number') {
@@ -420,7 +426,7 @@ export default {
         }
       },
       fail: (data, code) => {
-        console.error('[RideBand] writeArrayBuffer failed:', code, data)
+        console.error('[MAXAPACITY] writeArrayBuffer failed:', code, data)
         this._sendEnvelope('MAP_ACK', {
           fid: res.fid,
           ok: false,
@@ -542,10 +548,11 @@ export default {
 </script>
 
 <style>
+/* MAXAPACITY V4 Race-Team x Tron Neo-Chrome (Band 11 212x520 Pill) */
 .root {
   width: 212px;
   height: 520px;
-  background-color: #000000;
+  background-color: #131316;
 }
 
 .map-image {
@@ -556,9 +563,9 @@ export default {
 
 .rider-ring {
   position: absolute;
-  background-color: rgba(0, 229, 255, 0.16);
+  background-color: rgba(31, 224, 250, 0.16);
   border-width: 2px;
-  border-color: rgba(0, 229, 255, 0.55);
+  border-color: rgba(31, 224, 250, 0.65);
 }
 
 .rider-arrow {
@@ -579,47 +586,62 @@ export default {
 
 .waiting-card {
   width: 180px;
-  padding: 14px 12px;
-  border-radius: 20px;
-  background-color: rgba(8, 12, 20, 0.88);
+  padding: 12px 12px 14px 12px;
+  border-radius: 10px;
+  background-color: rgba(19, 19, 22, 0.92);
   border-width: 1px;
-  border-color: rgba(0, 229, 255, 0.35);
+  border-color: #303036;
   flex-direction: column;
   align-items: center;
+}
+
+.waiting-accent-bar {
+  width: 152px;
+  height: 2px;
+  margin-bottom: 10px;
+  background: linear-gradient(90deg, #ffea19 0%, #1fe0fa 100%);
 }
 
 .waiting-header {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  margin-bottom: 6px;
+  margin-bottom: 3px;
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 4px;
   margin-right: 6px;
 }
 
 .waiting-brand {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: bold;
-  color: #00e5ff;
+  color: #ffea19;
+  letter-spacing: 2px;
+}
+
+.waiting-sub {
+  font-size: 10px;
+  font-weight: bold;
+  color: #1fe0fa;
   letter-spacing: 1px;
+  margin-bottom: 8px;
 }
 
 .waiting-status {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: bold;
-  color: #ffffff;
+  color: #f8f6f2;
   text-align: center;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .waiting-tip {
-  font-size: 11px;
-  color: #9bb3c7;
+  font-size: 10px;
+  color: #e0e8ec;
   text-align: center;
 }
 
@@ -629,59 +651,35 @@ export default {
   left: 20px;
   top: 46px;
   width: 172px;
-  padding: 8px 10px 8px 10px;
-  border-radius: 22px;
-  background-color: rgba(7, 11, 18, 0.82);
+  padding: 7px 10px 8px 10px;
+  border-radius: 10px;
+  background-color: rgba(19, 19, 22, 0.88);
   border-width: 1px;
-  border-color: rgba(0, 229, 255, 0.28);
+  border-color: #303036;
   flex-direction: column;
   align-items: center;
 }
 
-.hud-top-row {
+.hud-brand-row {
   width: 152px;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 
 .conn-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
-  margin-right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  margin-right: 5px;
 }
 
-.mode-badge {
-  padding: 2px 8px;
-  border-radius: 10px;
-  background-color: rgba(0, 229, 255, 0.16);
-  border-width: 1px;
-  border-color: rgba(0, 229, 255, 0.55);
-}
-
-.mode-badge-text {
-  font-size: 11px;
+.hud-brand {
+  font-size: 9px;
   font-weight: bold;
-  color: #00e5ff;
-}
-
-.turn-badge {
-  max-width: 136px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background-color: rgba(255, 179, 0, 0.22);
-  border-width: 1px;
-  border-color: rgba(255, 196, 0, 0.8);
-}
-
-.turn-badge-text {
-  font-size: 11px;
-  font-weight: bold;
-  color: #ffd54f;
-  lines: 1;
-  text-overflow: ellipsis;
+  color: #ffea19;
+  letter-spacing: 2px;
 }
 
 .speed-row {
@@ -691,28 +689,70 @@ export default {
 }
 
 .speed-value {
-  font-size: 34px;
+  font-size: 36px;
   font-weight: bold;
-  color: #ffffff;
-  line-height: 36px;
+  color: #ffea19;
+  line-height: 38px;
 }
 
 .speed-unit {
-  font-size: 12px;
-  color: #8fa9be;
+  font-size: 10px;
+  font-weight: bold;
+  color: #e0e8ec;
   margin-left: 4px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
+  letter-spacing: 1px;
+}
+
+.hud-cue-row {
+  width: 152px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  margin-bottom: 3px;
+}
+
+.mode-badge {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: rgba(31, 224, 250, 0.14);
+  border-width: 1px;
+  border-color: rgba(31, 224, 250, 0.72);
+}
+
+.mode-badge-text {
+  font-size: 10px;
+  font-weight: bold;
+  color: #1fe0fa;
+  letter-spacing: 1px;
+}
+
+.turn-badge {
+  max-width: 148px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: rgba(31, 224, 250, 0.22);
+  border-width: 1px;
+  border-color: #1fe0fa;
+}
+
+.turn-badge-text {
+  font-size: 10px;
+  font-weight: bold;
+  color: #1fe0fa;
+  lines: 1;
+  text-overflow: ellipsis;
 }
 
 .road-name {
   width: 152px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: bold;
-  color: #d9ecff;
+  color: #f8f6f2;
   text-align: center;
   lines: 1;
   text-overflow: ellipsis;
-  margin-top: 2px;
 }
 
 /* Bottom pill-safe translucent control bar (bottom: 48px -> top: 416px, height: 56px) */
@@ -723,10 +763,10 @@ export default {
   width: 180px;
   height: 56px;
   padding: 6px;
-  border-radius: 26px;
-  background-color: rgba(7, 11, 18, 0.84);
+  border-radius: 12px;
+  background-color: rgba(19, 19, 22, 0.9);
   border-width: 1px;
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: #303036;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -735,32 +775,38 @@ export default {
 .ctrl-btn {
   width: 39px;
   height: 44px;
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  background-color: #1b1b1e;
   border-width: 1px;
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: #303036;
   align-items: center;
   justify-content: center;
 }
 
-.ctrl-btn-active {
-  background-color: rgba(0, 229, 255, 0.22);
-  border-color: rgba(0, 229, 255, 0.78);
+.ctrl-btn-hdg-active {
+  background-color: #ffea19;
+  border-color: #ffea19;
+}
+
+.ctrl-btn-aod-active {
+  background-color: #1fe0fa;
+  border-color: #1fe0fa;
 }
 
 .ctrl-symbol {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: bold;
-  color: #ffffff;
+  color: #f8f6f2;
 }
 
 .ctrl-label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: bold;
-  color: #c2d6e6;
+  color: #e0e8ec;
+  letter-spacing: 0.5px;
 }
 
-.ctrl-label-active {
-  color: #00e5ff;
+.ctrl-label-dark {
+  color: #0b0b14;
 }
 </style>

@@ -383,41 +383,41 @@ export class CruiseSimulator {
   }
 }
 
-// ---- High-Contrast Offline Vector Map Renderer ----
+// ---- High-Contrast Offline Vector Map Renderer (MAXAPACITY V4 Race-Team x Tron Neo-Chrome) ----
 const PALETTES = {
   dark: {
-    bg: "#0c121b",
-    block: "#131c29",
-    water: "#0a2540",
-    waterEdge: "#164e7a",
-    park: "#0f2e25",
-    parkEdge: "#1b4d3e",
-    grid: "#182334",
-    minor: "#26354d",
-    secondary: "#3b5170",
-    primaryCasing: "#0e1726",
-    primary: "#6482a8",
-    routeGlow: "rgba(34, 211, 238, 0.35)",
-    route: "#22d3ee",
-    label: "#cbd5e1",
-    labelStroke: "#090e16",
-    waterLabel: "#38bdf8",
+    bg: "#131316",
+    block: "#1b1b1e",
+    water: "#0c1d2a",
+    waterEdge: "#1fe0fa",
+    park: "#152522",
+    parkEdge: "#21403a",
+    grid: "#22232a",
+    minor: "#2d2e36",
+    secondary: "#424552",
+    primaryCasing: "#0b0b14",
+    primary: "#8a94a3",
+    routeGlow: "rgba(31, 224, 250, 0.34)",
+    route: "#1fe0fa",
+    label: "#f8f6f2",
+    labelStroke: "#0b0b14",
+    waterLabel: "#1fe0fa",
   },
   light: {
-    bg: "#eef2f6",
-    block: "#e2e8f0",
-    water: "#93c5fd",
-    waterEdge: "#60a5fa",
-    park: "#bbf7d0",
-    parkEdge: "#86efac",
-    grid: "#dce4ee",
+    bg: "#f2f3f5",
+    block: "#e4e7ec",
+    water: "#bae6fd",
+    waterEdge: "#1fe0fa",
+    park: "#d1fae5",
+    parkEdge: "#6ee7b7",
+    grid: "#dde1e7",
     minor: "#ffffff",
     secondary: "#ffffff",
-    primaryCasing: "#cbd5e1",
-    primary: "#fde68a",
-    routeGlow: "rgba(14, 165, 233, 0.32)",
-    route: "#0284c7",
-    label: "#1e293b",
+    primaryCasing: "#303036",
+    primary: "#ffea19",
+    routeGlow: "rgba(31, 224, 250, 0.35)",
+    route: "#0891b2",
+    label: "#131316",
     labelStroke: "#ffffff",
     waterLabel: "#0369a1",
   },
@@ -611,23 +611,54 @@ export function renderOfflineVectorMap(
     ctx.translate(rx, ry);
     ctx.rotate((arrowDeg * Math.PI) / 180);
 
-    // Accuracy halo
+    // Tron Cyan forward heading ray
+    const rayGrad = ctx.createLinearGradient(0, -14, 0, -96);
+    rayGrad.addColorStop(0, "rgba(31, 224, 250, 0.65)");
+    rayGrad.addColorStop(1, "rgba(31, 224, 250, 0.0)");
     ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(34, 211, 238, 0.18)";
-    ctx.fill();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(0, -96);
+    ctx.strokeStyle = rayGrad;
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
 
-    // Cyan rider chevron
+    // Accuracy halo in Tron Cyan
+    ctx.beginPath();
+    ctx.arc(0, 0, 19, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(31, 224, 250, 0.18)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(31, 224, 250, 0.65)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Tron Cyan tail accent ("yellow leads, cyan trails")
+    ctx.beginPath();
+    ctx.moveTo(0, 7.5);
+    ctx.lineTo(6.5, 11.5);
+    ctx.lineTo(5, 14);
+    ctx.lineTo(0, 10.6);
+    ctx.lineTo(-5, 14);
+    ctx.lineTo(-6.5, 11.5);
+    ctx.closePath();
+    ctx.fillStyle = "#1fe0fa";
+    ctx.fill();
+    ctx.strokeStyle = "#0b0b14";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Voltage Yellow high-contrast rider chevron
     ctx.beginPath();
     ctx.moveTo(0, -13);
-    ctx.lineTo(9, 10);
-    ctx.lineTo(0, 5);
-    ctx.lineTo(-9, 10);
+    ctx.lineTo(9.5, 9.5);
+    ctx.lineTo(0, 4.8);
+    ctx.lineTo(-9.5, 9.5);
     ctx.closePath();
-    ctx.fillStyle = "#22d3ee";
+    ctx.fillStyle = "#ffea19";
     ctx.fill();
-    ctx.strokeStyle = "#082f49";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#0b0b14";
+    ctx.lineWidth = 2.2;
     ctx.stroke();
     ctx.restore();
   }

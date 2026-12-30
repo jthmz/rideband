@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RideBand Studio — Xiaomi Smart Band 11 &amp; Cockpit Simulator</title>
+  <title>MAXAPACITY // RideBand Studio — Xiaomi Smart Band 11 &amp; Cockpit Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="anonymous" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -13,12 +16,14 @@
     <header class="studio-header">
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
-            <path d="M12 2L20 20L12 15.5L4 20L12 2Z" fill="#22d3ee" stroke="#083344" stroke-width="1.5" stroke-linejoin="round"/>
+          <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+            <path d="M14 2.5L23.5 21L14 16.5L4.5 21L14 2.5Z" fill="#FFEA19" stroke="#0B0B14" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M14 19.2L20 23.2L18.4 25.4L14 22.3L9.6 25.4L8 23.2L14 19.2Z" fill="#1FE0FA"/>
           </svg>
         </div>
         <div class="brand-text">
-          <h1>RideBand Studio</h1>
+          <h1><span class="brand-wordmark">MAXAPACITY</span> <span class="brand-sep">//</span> <span class="brand-sub">RideBand Studio</span></h1>
+          <span class="badge badge-v4">V4 NEO-CHROME</span>
           <span class="badge badge-proto">rideband-v1</span>
         </div>
       </div>
@@ -45,8 +50,8 @@
       <section class="panel cockpit-panel" aria-label="Phone Rider Cockpit">
         <div class="panel-header">
           <div class="panel-title-group">
-            <h2>Phone Rider Cockpit</h2>
-            <span class="chip chip-emerald" id="cockpit-mode-chip">FREE-RIDE · NO ROUTE</span>
+            <h2>PHONE RIDER COCKPIT</h2>
+            <span class="chip chip-voltage" id="cockpit-mode-chip">FREE-RIDE · NO ROUTE</span>
           </div>
           <div class="panel-meta">
             <span class="chip chip-muted" id="map-engine-chip">Initializing MapLibre…</span>
@@ -59,10 +64,10 @@
         <!-- External Android takeover banner (hidden unless real Android streams over /ws) -->
         <div class="android-banner hidden" id="android-banner">
           <div>
-            <strong>External Android Stream Active</strong>
+            <strong>EXTERNAL ANDROID STREAM ACTIVE</strong>
             <span>Local Phone Sim paused so live Android snapshots stream cleanly to Band 11.</span>
           </div>
-          <button class="btn-xs btn-cyan" id="btn-resume-phonesim">Take Back Control</button>
+          <button class="btn-xs btn-voltage" id="btn-resume-phonesim">Take Back Control</button>
         </div>
 
         <!-- Interactive Map Viewport + Floating Rider HUD -->
@@ -73,31 +78,31 @@
           <!-- Top Floating Road & GPS HUD -->
           <div class="hud-top">
             <div class="hud-road-card">
-              <span class="hud-kicker">CURRENT ROAD</span>
+              <span class="hud-kicker">MAXAPACITY // CURRENT ROAD</span>
               <div class="hud-road-name" id="hud-road">Market St</div>
             </div>
             <div class="hud-gps-pill">
-              <span class="dot dot-emerald"></span>
+              <span class="dot dot-cyan"></span>
               <span>GPS LOCK · 4.0m</span>
             </div>
           </div>
 
           <!-- Click-to-teleport hint -->
-          <div class="hud-hint">Click anywhere on map to teleport &amp; ride</div>
+          <div class="hud-hint">CLICK MAP TO TELEPORT &amp; RIDE</div>
 
           <!-- Bottom Floating Telemetry + Giant Always-On Button -->
           <div class="hud-bottom">
             <div class="hud-metrics">
-              <div class="metric-tile">
-                <span class="metric-val" id="hud-speed">28.0</span>
-                <span class="metric-unit">km/h</span>
+              <div class="metric-tile metric-speed">
+                <span class="metric-val voltage" id="hud-speed">28.0</span>
+                <span class="metric-unit">KM/H</span>
               </div>
               <div class="metric-tile">
-                <span class="metric-val" id="hud-heading">045°</span>
+                <span class="metric-val cyan" id="hud-heading">045°</span>
                 <span class="metric-unit" id="hud-cardinal">NE</span>
               </div>
               <div class="metric-tile metric-coords">
-                <span class="metric-label">GPS POS</span>
+                <span class="metric-label">GPS TELEMETRY</span>
                 <span class="metric-mono" id="hud-coords">37.7795, -122.4136</span>
               </div>
             </div>
@@ -169,7 +174,7 @@
       <section class="panel band-panel" aria-label="Xiaomi Smart Band 11 Simulator">
         <div class="panel-header">
           <div class="panel-title-group">
-            <h2>Smart Band 11</h2>
+            <h2>SMART BAND 11</h2>
             <span class="chip chip-cyan">212 × 520</span>
           </div>
           <button class="btn-xs" id="btn-pill-guides" type="button" title="Toggle safe HUD zone & edge-drift trigger box overlay">
@@ -185,7 +190,7 @@
           <!-- Realistic Graphite/Aluminum Pill Chassis -->
           <div class="band-chassis">
             <div class="band-bezel">
-              <!-- True 212 x 520 px AMOLED Pill Display (border-radius: 106px) -->
+              <!-- True 212 x 520 px AMOLED Pill Display (border-radius: 106px) — 1:1 with band-app/src/pages/index/index.ux -->
               <div class="band-screen" id="band-screen">
                 <!-- Double-buffered PNG images (zero canvas dependency, mirroring Vela QuickApp) -->
                 <img id="band-map-a" class="band-map-img active" alt="" draggable="false" />
@@ -193,13 +198,16 @@
 
                 <!-- Empty / Standby overlay when Always-On is OFF or awaiting first frame -->
                 <div class="band-standby" id="band-standby">
-                  <div class="standby-icon">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
-                      <path d="M12 3L19 19L12 15L5 19L12 3Z" stroke="#22d3ee" stroke-width="1.8" stroke-linejoin="round"/>
-                    </svg>
+                  <div class="band-standby-card">
+                    <div class="standby-accent-bar"></div>
+                    <div class="standby-brand-row">
+                      <span class="band-conn-dot standby-dot"></span>
+                      <span class="standby-brand">MAXAPACITY</span>
+                    </div>
+                    <div class="standby-kicker">FREE-RIDE NAV</div>
+                    <div class="standby-title" id="band-standby-title">AWAITING FRAME</div>
+                    <div class="standby-sub" id="band-standby-sub">MAXAPACITY v0.2 · Band 11</div>
                   </div>
-                  <div class="standby-title" id="band-standby-title">AWAITING FRAME</div>
-                  <div class="standby-sub" id="band-standby-sub">RideBand v1 · Band 11</div>
                 </div>
 
                 <!-- Optional Engineering Guides Overlay (Safe HUD y=48..472 + Drift Box x=44..168, y=120..410) -->
@@ -211,49 +219,51 @@
                 <!-- Local POS-Projected Rider Chevron (glides & rotates between snapshots!) -->
                 <div class="band-rider" id="band-rider" style="transform: translate(106px, 340px)">
                   <div class="band-rider-pulse"></div>
-                  <svg class="band-rider-arrow" id="band-rider-arrow" viewBox="0 0 28 28" width="26" height="26">
-                    <path d="M14 2L24 24L14 18.5L4 24L14 2Z" fill="#22d3ee" stroke="#021824" stroke-width="2.2" stroke-linejoin="round"/>
+                  <svg class="band-rider-arrow" id="band-rider-arrow" viewBox="0 0 28 28" width="28" height="28">
+                    <path d="M14 2.5L24 21.5L14 17L4 21.5L14 2.5Z" fill="#FFEA19" stroke="#0B0B14" stroke-width="2.2" stroke-linejoin="round"/>
+                    <path d="M14 19.2L20.2 23.2L18.6 25.4L14 22.3L9.4 25.4L7.8 23.2L14 19.2Z" fill="#1FE0FA" stroke="#0B0B14" stroke-width="1.2" stroke-linejoin="round"/>
                   </svg>
                 </div>
 
-                <!-- Top Safe-Cap HUD (y >= 48) -->
-                <div class="band-hud-top">
-                  <!-- Turn Banner (only when optional route active) -->
-                  <div class="band-turn-card hidden" id="band-turn-card">
-                    <span class="band-turn-icon" id="band-turn-icon">↰</span>
-                    <div class="band-turn-copy">
-                      <span class="band-turn-dist" id="band-turn-dist">120m</span>
-                      <span class="band-turn-street" id="band-turn-street">Embarcadero</span>
-                    </div>
-                  </div>
-
-                  <!-- Free-Ride / Always-On Speed & Road Pill -->
+                <!-- Top Safe-Cap HUD (top: 46px, 1:1 with band-app/src/pages/index/index.ux; click to SYNC) -->
+                <div class="band-hud-top band-tap-sync" data-cmd="refresh_map" title="Tap HUD to send CMD refresh_map">
                   <div class="band-speed-pill">
-                    <div class="band-speed-row">
-                      <span class="band-speed-num" id="band-speed">28</span>
-                      <span class="band-speed-unit">km/h</span>
+                    <div class="band-brand-row">
+                      <span class="band-conn-dot" id="band-conn-dot"></span>
+                      <span class="band-brand-micro">MAXAPACITY</span>
                       <span class="band-aod-badge" id="band-aod-badge" title="Screen Always-On Lock">AOD</span>
                     </div>
+
+                    <div class="band-speed-row">
+                      <span class="band-speed-num" id="band-speed">28</span>
+                      <span class="band-speed-unit">KM/H</span>
+                    </div>
+
+                    <!-- Tron Cyan FREE RIDE / Optional Turn Cue Pill -->
+                    <div class="band-cue-row">
+                      <div class="band-turn-card hidden" id="band-turn-card">
+                        <span class="band-turn-icon" id="band-turn-icon">↰</span>
+                        <span class="band-turn-dist" id="band-turn-dist">120m</span>
+                        <span class="band-turn-street" id="band-turn-street">Embarcadero</span>
+                      </div>
+                      <div class="band-mode-badge" id="band-mode-badge">FREE RIDE</div>
+                    </div>
+
                     <div class="band-road-label" id="band-road">Market St</div>
                   </div>
                 </div>
 
-                <!-- Transfer Progress Thin Indicator -->
+                <!-- Transfer Progress Thin Indicator (yellow leads, cyan trails) -->
                 <div class="band-xfer-bar" id="band-xfer-bar">
                   <div class="band-xfer-fill" id="band-xfer-fill"></div>
                 </div>
 
-                <!-- Bottom Safe-Cap Touch Controls (y <= 472, sends real CMD over WebSocket) -->
+                <!-- Bottom Safe-Cap Touch Controls (bottom: 48px, 1:1 with band-app/src/pages/index/index.ux) -->
                 <div class="band-hud-bottom">
-                  <div class="band-cmd-row">
-                    <button class="band-btn" data-cmd="zoom_out" title="Send CMD zoom_out">−</button>
-                    <button class="band-btn band-btn-wide" id="band-btn-hu" data-cmd="toggle_heading" title="Send CMD toggle_heading">HDG</button>
-                    <button class="band-btn" data-cmd="zoom_in" title="Send CMD zoom_in">+</button>
-                  </div>
-                  <div class="band-cmd-row band-cmd-row-sub">
-                    <button class="band-btn band-btn-pill active" id="band-btn-aod" data-cmd="toggle_keep_on" title="Send CMD toggle_keep_on">AOD</button>
-                    <button class="band-btn band-btn-pill" data-cmd="refresh_map" title="Send CMD refresh_map">SYNC</button>
-                  </div>
+                  <button class="band-btn" data-cmd="zoom_out" title="Send CMD zoom_out">−</button>
+                  <button class="band-btn" data-cmd="zoom_in" title="Send CMD zoom_in">+</button>
+                  <button class="band-btn band-btn-hdg active" id="band-btn-hu" data-cmd="toggle_heading" title="Send CMD toggle_heading">HDG</button>
+                  <button class="band-btn band-btn-aod active" id="band-btn-aod" data-cmd="toggle_keep_on" title="Send CMD toggle_keep_on">AOD</button>
                 </div>
               </div>
             </div>
@@ -261,7 +271,7 @@
         </div>
 
         <div class="band-footer-spec">
-          <span>Pill AMOLED · 212×520 · r=106px</span>
+          <span>MAXAPACITY · 212×520 · r=106px</span>
           <span id="band-buf-indicator">Buffer: map_a.png</span>
         </div>
       </section>
@@ -270,7 +280,7 @@
       <section class="panel inspector-panel" aria-label="Protocol Telemetry Inspector">
         <div class="panel-header">
           <div class="panel-title-group">
-            <h2>Protocol Inspector</h2>
+            <h2>PROTOCOL INSPECTOR</h2>
             <span class="chip chip-muted" id="insp-fid-chip">FID #0</span>
           </div>
           <div class="panel-meta">
@@ -294,11 +304,11 @@
           <div class="insp-card">
             <span class="insp-label">IEEE CRC32</span>
             <strong class="insp-val mono" id="insp-crc">—</strong>
-            <span class="insp-sub emerald" id="insp-crc-status">Waiting…</span>
+            <span class="insp-sub cyan" id="insp-crc-status">Waiting…</span>
           </div>
           <div class="insp-card">
             <span class="insp-label">REFRESH REASON</span>
-            <strong class="insp-val amber" id="insp-reason">startup</strong>
+            <strong class="insp-val voltage" id="insp-reason">startup</strong>
             <span class="insp-sub" id="insp-xfer-time">Transfer: —</span>
           </div>
           <div class="insp-card">
@@ -308,7 +318,7 @@
           </div>
           <div class="insp-card">
             <span class="insp-label">FRAMES ACKED</span>
-            <strong class="insp-val emerald" id="insp-acked">0</strong>
+            <strong class="insp-val voltage" id="insp-acked">0</strong>
             <span class="insp-sub" id="insp-retries">Retries: 0</span>
           </div>
         </div>

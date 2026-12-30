@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Generate crisp, clean-room PNG assets for the RideBand Xiaomi Band 11 QuickApp
-using only Python standard library (`math`, `struct`, `zlib`).
+Generate crisp, clean-room PNG assets for the MAXAPACITY Xiaomi Band 11 QuickApp
+("V4 Race-Team x Tron Neo-Chrome") using only Python standard library (`math`, `struct`, `zlib`).
 """
 
 import math
@@ -12,6 +12,14 @@ import zlib
 COMMON_DIR = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "src", "common")
 )
+
+# MAXAPACITY V4 Brand Tokens (0..1 float RGB)
+GRAPHITE_BG = (0x13 / 255.0, 0x13 / 255.0, 0x16 / 255.0)
+GRAPHITE_CARD = (0x1B / 255.0, 0x1B / 255.0, 0x1E / 255.0)
+INK_DARK = (0x0B / 255.0, 0x0B / 255.0, 0x14 / 255.0)
+VOLTAGE_YELLOW = (0xFF / 255.0, 0xEA / 255.0, 0x19 / 255.0)
+VOLTAGE_BRIGHT = (1.0, 0xF5 / 255.0, 0x6B / 255.0)
+TRON_CYAN = (0x1F / 255.0, 0xE0 / 255.0, 0xFA / 255.0)
 
 
 def write_png_rgba(path, width, height, pixels):
@@ -43,6 +51,10 @@ def write_png_rgba(path, width, height, pixels):
 
 def clamp(v, lo=0.0, hi=1.0):
     return lo if v < lo else (hi if v > hi else v)
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
 
 
 def blend_over(dst, src):
@@ -107,65 +119,93 @@ def rounded_rect_sdf(x, y, cx, cy, half_w, half_h, radius):
 
 
 def generate_icon(path):
-    """96x96 dark pill AMOLED icon with electric cyan navigation chevron."""
+    """96x96 MAXAPACITY Graphite pill emblem with bold Voltage Yellow chevron + Tron Cyan edge glow."""
     w, h = 96, 96
     pixels = bytearray(w * h * 4)
 
-    # Chevron polygon centered in 96x96
+    # Sharp race-team chevron polygon centered in 96x96
     chevron = [
-        (48.0, 17.0),
-        (74.0, 74.0),
-        (48.0, 59.0),
-        (22.0, 74.0),
+        (48.0, 16.0),
+        (76.0, 74.0),
+        (48.0, 58.0),
+        (20.0, 74.0),
+    ]
+    # Tron Cyan trailing speed bar beneath chevron notch
+    cyan_tail = [
+        (48.0, 62.5),
+        (65.0, 74.5),
+        (61.5, 79.0),
+        (48.0, 69.5),
+        (34.5, 79.0),
+        (31.0, 74.5),
     ]
 
     for y in range(h):
         for x in range(w):
-            # 2x2 supersampling for crisp edges
             acc = [0.0, 0.0, 0.0, 0.0]
             for sy in (0.25, 0.75):
                 for sx in (0.25, 0.75):
                     px = x + sx
                     py = y + sy
 
-                    # Rounded squircle/pill badge
-                    d_bg = rounded_rect_sdf(px, py, 48.0, 48.0, 44.0, 44.0, 26.0)
+                    # Pill/squircle graphite emblem
+                    d_bg = rounded_rect_sdf(px, py, 48.0, 48.0, 44.0, 44.0, 24.0)
                     bg_alpha = clamp(0.5 - d_bg)
                     if bg_alpha <= 0.0:
                         continue
 
-                    # Subtle cyan radial glow inside dark obsidian badge
-                    dist_center = math.hypot(px - 48.0, py - 46.0) / 48.0
+                    # Subtle radial neo-chrome lighting inside graphite #131316
+                    dist_center = math.hypot(px - 48.0, py - 44.0) / 52.0
                     glow = clamp(1.0 - dist_center) ** 2
                     col = (
-                        0.03 + 0.02 * glow,
-                        0.05 + 0.14 * glow,
-                        0.09 + 0.20 * glow,
+                        GRAPHITE_BG[0] + 0.05 * glow,
+                        GRAPHITE_BG[1] + 0.06 * glow,
+                        GRAPHITE_BG[2] + 0.08 * glow,
                         bg_alpha,
                     )
 
-                    # Subtle cyan outer rim
-                    rim = clamp(1.0 - abs(d_bg + 2.0) / 1.8)
+                    # Subtle Tron Cyan edge glow halo inside rim
+                    edge_glow = clamp(1.0 - abs(d_bg + 3.0) / 6.5) ** 2
+                    if edge_glow > 0.0:
+                        col = blend_over(
+                            col,
+                            (TRON_CYAN[0], TRON_CYAN[1], TRON_CYAN[2], edge_glow * 0.28 * bg_alpha),
+                        )
+
+                    # Crisp Tron Cyan outer rim ("yellow leads top-left, cyan trails bottom-right")
+                    rim = clamp(1.0 - abs(d_bg + 1.8) / 1.6)
                     if rim > 0.0:
-                        col = blend_over(col, (0.0, 0.90, 1.0, rim * 0.75 * bg_alpha))
+                        diag = clamp(((px - 10.0) + (py - 10.0)) / 152.0)
+                        rr = lerp(VOLTAGE_YELLOW[0], TRON_CYAN[0], clamp(diag * 1.15))
+                        rg = lerp(VOLTAGE_YELLOW[1], TRON_CYAN[1], clamp(diag * 1.15))
+                        rb = lerp(VOLTAGE_YELLOW[2], TRON_CYAN[2], clamp(diag * 1.15))
+                        col = blend_over(col, (rr, rg, rb, rim * 0.9 * bg_alpha))
 
-                    # Chevron shadow
+                    # Chevron drop shadow
                     d_sh = signed_dist_poly(px, py - 3.0, chevron)
-                    sh_a = clamp(1.0 - (d_sh + 1.0) / 5.0) * 0.45
+                    sh_a = clamp(1.0 - (d_sh + 1.0) / 5.5) * 0.55
                     if sh_a > 0.0:
-                        col = blend_over(col, (0.0, 0.0, 0.0, sh_a))
+                        col = blend_over(col, (INK_DARK[0], INK_DARK[1], INK_DARK[2], sh_a))
 
-                    # Chevron body (electric cyan gradient + right-wing shade)
+                    # Tron Cyan trailing speed accent beneath chevron
+                    d_tail = signed_dist_poly(px, py, cyan_tail)
+                    tail_a = clamp(0.5 - d_tail)
+                    if tail_a > 0.0:
+                        col = blend_over(col, (TRON_CYAN[0], TRON_CYAN[1], TRON_CYAN[2], tail_a * 0.95))
+
+                    # Bold Voltage Yellow chevron with crisp facet split
                     d_ch = signed_dist_poly(px, py, chevron)
                     ch_a = clamp(0.5 - d_ch)
                     if ch_a > 0.0:
-                        t = clamp((py - 17.0) / 57.0)
+                        t = clamp((py - 16.0) / 58.0)
                         if px >= 48.0:
-                            # Crisp lighter cyan highlight on right facet
-                            cr, cg, cb = 0.28 * (1.0 - t) + 0.0 * t, 0.98, 1.0
+                            cr = lerp(VOLTAGE_BRIGHT[0], VOLTAGE_YELLOW[0], t)
+                            cg = lerp(VOLTAGE_BRIGHT[1], VOLTAGE_YELLOW[1], t)
+                            cb = lerp(VOLTAGE_BRIGHT[2], VOLTAGE_YELLOW[2], t)
                         else:
-                            # Rich electric cyan on left facet
-                            cr, cg, cb = 0.0, 0.84 - 0.10 * t, 0.98
+                            cr = lerp(VOLTAGE_YELLOW[0], 0.90, t)
+                            cg = lerp(VOLTAGE_YELLOW[1], 0.80, t)
+                            cb = lerp(VOLTAGE_YELLOW[2], 0.04, t)
                         col = blend_over(col, (cr, cg, cb, ch_a))
 
                     for k in range(4):
@@ -181,21 +221,23 @@ def generate_icon(path):
 
 
 def generate_rider_arrow(path):
-    """28x28 high-contrast cyan/white directional arrow pointing UP with dark outline."""
+    """28x28 high-contrast Voltage Yellow directional chevron with dark outline and Tron Cyan tail accent."""
     w, h = 28, 28
     pixels = bytearray(w * h * 4)
 
     arrow = [
-        (14.0, 3.0),
-        (24.0, 23.0),
-        (14.0, 18.2),
-        (4.0, 23.0),
+        (14.0, 2.5),
+        (24.0, 21.5),
+        (14.0, 17.0),
+        (4.0, 21.5),
     ]
-    inner_core = [
-        (14.0, 6.2),
-        (19.6, 19.4),
-        (14.0, 16.4),
-        (8.4, 19.4),
+    cyan_tail = [
+        (14.0, 19.2),
+        (20.2, 23.2),
+        (18.6, 25.4),
+        (14.0, 22.3),
+        (9.4, 25.4),
+        (7.8, 23.2),
     ]
 
     for y in range(h):
@@ -207,27 +249,40 @@ def generate_rider_arrow(path):
                     px = x + sx
                     py = y + sy
 
-                    d = signed_dist_poly(px, py, arrow)
+                    d_arr = signed_dist_poly(px, py, arrow)
+                    d_tail = signed_dist_poly(px, py, cyan_tail)
+                    d_union = min(d_arr, d_tail)
                     col = (0.0, 0.0, 0.0, 0.0)
 
-                    # Dark outline (2.1px outside polygon)
-                    outline_a = clamp(0.5 - (d - 2.1))
+                    # Crisp dark outline (#0B0B14) around both chevron & cyan tail
+                    outline_a = clamp(0.5 - (d_union - 1.9))
                     if outline_a > 0.0:
-                        col = blend_over(col, (0.02, 0.04, 0.08, outline_a * 0.96))
+                        col = blend_over(
+                            col,
+                            (INK_DARK[0], INK_DARK[1], INK_DARK[2], outline_a * 0.98),
+                        )
 
-                    # Vibrant electric cyan body
-                    body_a = clamp(0.5 - d)
+                    # Tron Cyan tail accent ("yellow leads, cyan trails")
+                    tail_a = clamp(0.5 - d_tail)
+                    if tail_a > 0.0:
+                        col = blend_over(
+                            col,
+                            (TRON_CYAN[0], TRON_CYAN[1], TRON_CYAN[2], tail_a),
+                        )
+
+                    # High-contrast Voltage Yellow chevron body with right-facet highlight
+                    body_a = clamp(0.5 - d_arr)
                     if body_a > 0.0:
-                        col = blend_over(col, (0.0, 0.90, 1.0, body_a))
-
-                    # Bright white high-contrast inner core
-                    d_in = signed_dist_poly(px, py, inner_core)
-                    core_a = clamp(0.5 - d_in)
-                    if core_a > 0.0:
                         if px >= 14.0:
-                            col = blend_over(col, (1.0, 1.0, 1.0, core_a * 0.95))
+                            col = blend_over(
+                                col,
+                                (VOLTAGE_BRIGHT[0], VOLTAGE_BRIGHT[1], VOLTAGE_BRIGHT[2], body_a),
+                            )
                         else:
-                            col = blend_over(col, (0.78, 0.97, 1.0, core_a * 0.88))
+                            col = blend_over(
+                                col,
+                                (VOLTAGE_YELLOW[0], VOLTAGE_YELLOW[1], VOLTAGE_YELLOW[2], body_a),
+                            )
 
                     for k in range(4):
                         acc[k] += col[k] * (1.0 / 16.0)
@@ -242,22 +297,30 @@ def generate_rider_arrow(path):
 
 
 def generate_placeholder_map(path):
-    """212x520 dark minimal tactical grid backdrop shown before first live map frame."""
+    """212x520 dark graphite #0D0E12 Tron-grid backdrop with subtle #1FE0FA / #FFEA19 road accents."""
     w, h = 212, 520
     pixels = bytearray(w * h * 4)
 
     cx, cy = 106.0, 340.0  # Heading-Up default rider anchor
 
+    # Subtle stylized arterial road accents (Tron Cyan + Voltage Yellow intersections)
+    cyan_roads = [
+        ((18.0, 480.0), (194.0, 120.0)),
+        ((0.0, 268.0), (212.0, 212.0)),
+        ((14.0, 130.0), (196.0, 420.0)),
+    ]
+    yellow_road = ((106.0, 520.0), (106.0, 118.0))
+
     for y in range(h):
         for x in range(w):
-            # Deep AMOLED slate-black base with subtle radial depth around rider anchor
+            # Dark graphite #0D0E12 base with subtle radial depth around rider anchor
             dist = math.hypot(x - cx, y - cy)
-            radial = clamp(1.0 - dist / 260.0)
-            r = 6.0 + 5.0 * radial
-            g = 10.0 + 9.0 * radial
-            b = 17.0 + 14.0 * radial
+            radial = clamp(1.0 - dist / 250.0)
+            r = 13.0 + 7.0 * radial
+            g = 14.0 + 8.0 * radial
+            b = 18.0 + 11.0 * radial
 
-            # Minor grid every 24px, aligned to center x=106, y=340
+            # Crisp Tron tactical grid every 24px (major every 96px)
             dx = abs((x - 106) % 24)
             dy = abs((y - 340) % 24)
             is_minor = (dx == 0) or (dy == 0)
@@ -267,22 +330,45 @@ def generate_placeholder_map(path):
             is_major = (dx_maj == 0) or (dy_maj == 0)
 
             if is_minor:
-                r, g, b = r + 7.0, g + 14.0, b + 20.0
+                r, g, b = r + 7.0, g + 10.0, b + 14.0
             if is_major:
-                r, g, b = r + 10.0, g + 22.0, b + 32.0
+                r, g, b = r + 8.0, g + 26.0, b + 34.0
 
-            # Faint concentric radar rings around (106, 340)
-            for rad in (64.0, 128.0, 192.0):
+            # Subtle Tron Cyan road vector traces
+            for (ax, ay), (bx, by) in cyan_roads:
+                d_rd = dist_point_to_segment(x, y, ax, ay, bx, by)
+                if d_rd < 2.2:
+                    k = clamp(1.0 - d_rd / 2.2) * 0.24
+                    r = lerp(r, 31.0, k)
+                    g = lerp(g, 224.0, k)
+                    b = lerp(b, 250.0, k)
+
+            # Subtle Voltage Yellow primary corridor center-line (dashed ahead of rider)
+            d_yr = dist_point_to_segment(x, y, yellow_road[0][0], yellow_road[0][1], yellow_road[1][0], yellow_road[1][1])
+            if d_yr < 1.8 and y < 340 and ((y // 8) % 2 == 0):
+                k = clamp(1.0 - d_yr / 1.8) * 0.42
+                r = lerp(r, 255.0, k)
+                g = lerp(g, 234.0, k)
+                b = lerp(b, 25.0, k)
+            elif d_yr < 1.4 and y >= 340:
+                k = clamp(1.0 - d_yr / 1.4) * 0.16
+                r = lerp(r, 31.0, k)
+                g = lerp(g, 224.0, k)
+                b = lerp(b, 250.0, k)
+
+            # Concentric Tron radar rings around (106, 340)
+            for rad, is_inner in ((64.0, True), (128.0, False), (192.0, False)):
                 ring_d = abs(dist - rad)
                 if ring_d < 1.1:
-                    k = (1.1 - ring_d) * 0.45
-                    r = r * (1.0 - k) + 0.0 * k
-                    g = g * (1.0 - k) + 195.0 * k
-                    b = b * (1.0 - k) + 230.0 * k
-
-            # Subtle forward heading guideline straight ahead from rider anchor
-            if abs(x - 106) == 0 and y < 340 and y > 130 and ((y // 6) % 2 == 0):
-                r, g, b = 12.0, 96.0, 118.0
+                    k = (1.1 - ring_d) * (0.42 if is_inner else 0.26)
+                    if is_inner:
+                        r = lerp(r, 255.0, k * 0.45)
+                        g = lerp(g, 234.0, k * 0.55)
+                        b = lerp(b, 25.0, k * 0.2)
+                    else:
+                        r = lerp(r, 31.0, k)
+                        g = lerp(g, 224.0, k)
+                        b = lerp(b, 250.0, k)
 
             idx = (y * w + x) * 4
             pixels[idx] = int(clamp(r / 255.0) * 255)

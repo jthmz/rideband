@@ -7,6 +7,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -531,7 +532,48 @@ class RideMapForegroundService : Service(), SensorEventListener {
         }
 
         fun parseMiFitnessLogText(text: String): BandCredentials? {
-            return XiaomiDirectTransport.parseMiFitnessLog(text)
+            val parsed = XiaomiDirectTransport.parseMiFitnessLog(text) ?: return null
+            val existing = _state.value.credentials
+            val parsedHasFullMac = BluetoothAdapter.checkBluetoothAddress(parsed.mac)
+            val existingHasFullMac = BluetoothAdapter.checkBluetoothAddress(existing.mac)
+            val resolvedMac = when {
+                parsedHasFullMac -> parsed.mac
+                existingHasFullMac -> existing.mac
+                else -> parsed.mac
+            }
+            val resolvedKey = parsed.encryptKeyHex.ifBlank { existing.encryptKeyHex }
+            val resolvedName = parsed.deviceName.ifBlank { existing.deviceName }
+            return BandCredentials(
+                mac = resolvedMac,
+                encryptKeyHex = resolvedKey,
+                deviceName = resolvedName
+            )
+        }
+
+        fun autoDetectBondedBand(context: Context): BandCredentials? {
+            ensureEngineInitialized(context)
+            val detected = XiaomiDirectTransport.findBondedXiaomiBand(context)
+            if (detected == null) {
+                appendLog("Auto-detect: no paired Xiaomi Band found in bonded Bluetooth devices")
+                return null
+            }
+            val existingKey = _state.value.credentials.encryptKeyHex
+            val merged = detected.copy(encryptKeyHex = existingKey)
+            _state.update { it.copy(credentials = merged) }
+            appendLog("Auto-detected bonded Band: ${merged.deviceName} (${merged.mac})")
+            return merged
+        }
+
+        fun launchBandApp() {
+            engineScope.launch {
+                val transport = activeTransport
+                if (transport == null || _state.value.connectionStatus != ConnectionStatus.CONNECTED) {
+                    appendLog("Launch skipped: Band is not connected")
+                    return@launch
+                }
+                appendLog("Launching RideBand QuickApp on Band...")
+                transport.launchApp()
+            }
         }
 
         fun connectBand(context: Context) {

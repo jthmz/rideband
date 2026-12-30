@@ -116,6 +116,8 @@ const dom = {
   bandTurnIcon: document.getElementById("band-turn-icon"),
   bandTurnDist: document.getElementById("band-turn-dist"),
   bandTurnStreet: document.getElementById("band-turn-street"),
+  bandModeBadge: document.getElementById("band-mode-badge"),
+  bandConnDot: document.getElementById("band-conn-dot"),
   bandSpeed: document.getElementById("band-speed"),
   bandRoad: document.getElementById("band-road"),
   bandAodBadge: document.getElementById("band-aod-badge"),
@@ -378,7 +380,7 @@ function setExternalAndroidMode(active) {
   dom.androidBanner.classList.toggle("hidden", !active);
   dom.headerSource.textContent = active ? "External Android" : "Phone Sim";
   dom.inspLink.textContent = active ? "External Android" : "Phone Sim";
-  dom.inspLink.className = active ? "insp-val emerald" : "insp-val cyan";
+  dom.inspLink.className = active ? "insp-val voltage" : "insp-val cyan";
 }
 
 // ---- PHONE-SIDE MESSAGE HANDLER (receives Band -> Phone messages) ----
@@ -503,6 +505,7 @@ function handleBandIncoming(env, rawBytesLen) {
       dom.bandXferFill.style.width = "6%";
       if (p.anchor) {
         dom.bandBtnHu.textContent = p.anchor.hu ? "HDG" : "N-UP";
+        dom.bandBtnHu.classList.toggle("active", !!p.anchor.hu);
       }
       break;
     }
@@ -634,11 +637,16 @@ function updateBandHudFromPos(pos) {
 
   if (pos.mode === "route" && pos.turn) {
     dom.bandTurnCard.classList.remove("hidden");
+    if (dom.bandModeBadge) dom.bandModeBadge.classList.add("hidden");
     dom.bandTurnIcon.textContent = TURN_ICONS[pos.turn.icon] || "↑";
     dom.bandTurnDist.textContent = `${pos.turn.dist}m`;
     dom.bandTurnStreet.textContent = pos.turn.text || pos.road || "";
   } else {
     dom.bandTurnCard.classList.add("hidden");
+    if (dom.bandModeBadge) {
+      dom.bandModeBadge.classList.remove("hidden");
+      dom.bandModeBadge.textContent = pos.mode === "route" ? "ROUTE" : "FREE RIDE";
+    }
   }
 
   updateBandRiderProjection(pos);
@@ -686,7 +694,8 @@ function createPhoneRiderMarkerEl() {
   el.innerHTML = `
     <div class="halo"></div>
     <svg class="phone-arrow" viewBox="0 0 28 28" width="28" height="28">
-      <path d="M14 2L24 24L14 18.5L4 24L14 2Z" fill="#22d3ee" stroke="#042f2e" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M14 2.5L24 21.5L14 17L4 21.5L14 2.5Z" fill="#FFEA19" stroke="#0B0B14" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M14 19.2L20.2 23.2L18.6 25.4L14 22.3L9.4 25.4L7.8 23.2L14 19.2Z" fill="#1FE0FA" stroke="#0B0B14" stroke-width="1.2" stroke-linejoin="round"/>
     </svg>
   `;
   phoneRiderArrowEl = el.querySelector(".phone-arrow");
@@ -708,9 +717,9 @@ function addRouteLayerToMap(map) {
         visibility: state.routeActive ? "visible" : "none",
       },
       paint: {
-        "line-color": "#22d3ee",
-        "line-width": 11,
-        "line-opacity": 0.28,
+        "line-color": "#1FE0FA",
+        "line-width": 12,
+        "line-opacity": 0.3,
       },
     });
     map.addLayer({
@@ -723,9 +732,9 @@ function addRouteLayerToMap(map) {
         visibility: state.routeActive ? "visible" : "none",
       },
       paint: {
-        "line-color": "#22d3ee",
+        "line-color": "#1FE0FA",
         "line-width": 4.5,
-        "line-opacity": 0.95,
+        "line-opacity": 0.96,
       },
     });
   } else {
@@ -1228,7 +1237,7 @@ function setAlwaysOn(enabled) {
       : "ON · STREAMING FREE-RIDE";
     if (!state.bandAnchor) {
       dom.bandStandbyTitle.textContent = "AWAITING FRAME";
-      dom.bandStandbySub.textContent = "Streaming RideBand v1…";
+      dom.bandStandbySub.textContent = "Streaming MAXAPACITY v0.2…";
     } else {
       dom.bandStandby.classList.add("hidden");
     }
@@ -1237,7 +1246,7 @@ function setAlwaysOn(enabled) {
     dom.alwaysOnState.textContent = "OFF · STANDBY";
     dom.bandStandby.classList.remove("hidden");
     dom.bandStandbyTitle.textContent = "RIDE MAP PAUSED";
-    dom.bandStandbySub.textContent = "Tap ALWAYS-ON or SYNC";
+    dom.bandStandbySub.textContent = "Tap ALWAYS-ON or HUD to sync";
   }
 }
 
@@ -1246,7 +1255,7 @@ function setRouteActive(active) {
   dom.btnRouteOff.classList.toggle("active", !active);
   dom.btnRouteOn.classList.toggle("active", active);
   dom.cockpitModeChip.textContent = active ? "OPTIONAL ROUTE ACTIVE" : "FREE-RIDE · NO ROUTE";
-  dom.cockpitModeChip.className = active ? "chip chip-cyan" : "chip chip-emerald";
+  dom.cockpitModeChip.className = active ? "chip chip-cyan" : "chip chip-voltage";
   if (state.alwaysOn) {
     dom.alwaysOnState.textContent = active
       ? "ON · ROUTE + ALWAYS-ON MAP"
@@ -1263,6 +1272,7 @@ function setHeadingUp(hu, reason = "orientation_change") {
   dom.btnHdgUp.classList.toggle("active", hu);
   dom.btnNorthUp.classList.toggle("active", !hu);
   dom.bandBtnHu.textContent = hu ? "HDG" : "N-UP";
+  dom.bandBtnHu.classList.toggle("active", hu);
   syncPhoneVisuals();
   requestSnapshot(reason);
 }
@@ -1345,7 +1355,7 @@ dom.btnResumePhoneSim.addEventListener("click", () => {
 });
 
 // Band 11 On-Wrist Touch Controls -> Sends real RideBand v1 CMD packets over WebSocket!
-document.querySelectorAll(".band-btn[data-cmd]").forEach((btn) => {
+document.querySelectorAll(".band-btn[data-cmd], .band-tap-sync[data-cmd]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const cmd = btn.getAttribute("data-cmd");
     if (!cmd) return;

@@ -3,6 +3,7 @@ package com.rideband.nav.ui
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -12,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +58,7 @@ import com.rideband.nav.model.ConnectionStatus
 import com.rideband.nav.model.RideUiState
 import com.rideband.nav.model.TransportBackend
 import com.rideband.nav.service.RideMapForegroundService
-import com.rideband.nav.ui.theme.RideColors
+import com.rideband.nav.ui.theme.MaxapacityColors
 import com.rideband.nav.ui.theme.RideTextStyles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,6 +74,11 @@ private enum class LinkModeGroup {
     INTERCONNECT,
     SIMULATOR
 }
+
+private val KEY_FALLBACK_REGEX = Regex(
+    """(?:encryptKey|authKey|secretKey|token|key)["']?\s*[:=]\s*["']?([0-9a-fA-F]{32})["']?""",
+    RegexOption.IGNORE_CASE
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,24 +105,38 @@ fun BandConnectionSheet(
         TransportBackend.SIMULATOR_WS -> LinkModeGroup.SIMULATOR
     }
 
-    // Mi Fitness log / txt / zip picker
+    // Mi Fitness log / txt / zip picker — extracts 32-hex encryptKey while preserving auto-detected MAC
     val logFilePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            feedbackBanner = true to "Scanning Mi Fitness log for MAC & 32-hex encryptKey..."
+            feedbackBanner = true to "Scanning Mi Fitness log for 32-hex encryptKey..."
+            val existingMac = macInput.trim()
+            val existingName = deviceNameInput.trim()
             val parsed = withContext(Dispatchers.IO) {
                 extractCredentialsFromUri(context, uri)
             }
-            if (parsed != null) {
-                macInput = parsed.mac
-                keyInput = parsed.encryptKeyHex
-                deviceNameInput = parsed.deviceName
-                RideMapForegroundService.updateCredentials(parsed)
-                feedbackBanner = true to "Extracted ${parsed.deviceName} (${parsed.mac}) + 32-hex key."
+            if (parsed != null && (parsed.encryptKeyHex.isNotBlank() || parsed.mac.isNotBlank())) {
+                val mergedMac = existingMac.ifBlank { parsed.mac.trim() }
+                val mergedKey = parsed.encryptKeyHex.trim().ifBlank { keyInput.trim() }
+                val mergedName = existingName.ifBlank {
+                    parsed.deviceName.trim().ifBlank { "Xiaomi Smart Band 11" }
+                }
+                val merged = BandCredentials(
+                    mac = mergedMac,
+                    encryptKeyHex = mergedKey,
+                    deviceName = mergedName
+                )
+                macInput = merged.mac
+                keyInput = merged.encryptKeyHex
+                deviceNameInput = merged.deviceName
+                RideMapForegroundService.updateCredentials(merged)
+
+                val macNote = if (existingMac.isNotBlank()) "MAC preserved ($mergedMac)" else "MAC $mergedMac"
+                feedbackBanner = true to "Imported 32-hex encryptKey · $macNote"
             } else {
-                feedbackBanner = false to "No MAC + 32-hex encryptKey found in selected file. Try XiaomiWear / MiFitness log."
+                feedbackBanner = false to "No 32-hex encryptKey found in selected file. Choose XiaomiFit.main.log or ZIP."
             }
         }
     }
@@ -147,46 +168,75 @@ fun BandConnectionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = RideColors.CockpitGlass,
-        contentColor = RideColors.CrispWhite,
+        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        containerColor = MaxapacityColors.GraphiteBg,
+        contentColor = MaxapacityColors.WarmInk,
         dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = 10.dp)
-                    .width(42.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(RideColors.HighlightBorder)
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(MaxapacityColors.VoltageGradient)
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(vertical = 10.dp)
+                        .width(44.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(MaxapacityColors.GraphiteBorderStrong)
+                )
+            }
         }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 18.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header + Connection Status Pill
+            // Header + MAXAPACITY Wordmark + Connection Status Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MaxapacityColors.TronCyan)
+                        )
+                        Text(
+                            text = "MAXAPACITY // LINK CONSOLE",
+                            style = RideTextStyles.BrandWordmark.copy(fontSize = 10.sp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "Xiaomi Smart Band 11",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = RideColors.CrispWhite
+                        text = "XIAOMI SMART BAND 11",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.2.sp,
+                        color = MaxapacityColors.WarmInk
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = state.connectionMessage,
-                        fontSize = 12.sp,
-                        color = RideColors.MutedSteel,
+                        fontSize = 11.5.sp,
+                        color = MaxapacityColors.MutedGraphite,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -195,22 +245,22 @@ fun BandConnectionSheet(
                 ConnectionBadge(status = state.connectionStatus)
             }
 
-            // Feedback Banner (Log extraction / RPK sideload feedback)
+            // Feedback Banner (Auto-Detect / Log Extraction / Sideload / Launch)
             feedbackBanner?.let { (isOk, msg) ->
-                val accent = if (isOk) RideColors.Emerald else RideColors.Amber
-                val bg = if (isOk) RideColors.EmeraldMuted else RideColors.AmberMuted
+                val accent = if (isOk) MaxapacityColors.OkEmerald else MaxapacityColors.WarnAmber
+                val bg = if (isOk) MaxapacityColors.OkEmeraldMuted else MaxapacityColors.WarnAmberMuted
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(bg)
-                        .border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                        .border(1.5.dp, accent.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = msg,
-                        color = RideColors.CrispWhite,
+                        color = MaxapacityColors.WarmInk,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -221,14 +271,14 @@ fun BandConnectionSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(RideColors.Obsidian)
-                    .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaxapacityColors.CockpitDeep)
+                    .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(10.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 ModeTabButton(
-                    title = "Direct BT",
+                    title = "DIRECT BT",
                     subtitle = "SPP / BLE",
                     selected = selectedGroup == LinkModeGroup.DIRECT_BT,
                     modifier = Modifier.weight(1f),
@@ -239,8 +289,8 @@ fun BandConnectionSheet(
                     }
                 )
                 ModeTabButton(
-                    title = "Interconnect",
-                    subtitle = "Notify / SDK",
+                    title = "INTERCONNECT",
+                    subtitle = "NOTIFY / SDK",
                     selected = selectedGroup == LinkModeGroup.INTERCONNECT,
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -248,8 +298,8 @@ fun BandConnectionSheet(
                     }
                 )
                 ModeTabButton(
-                    title = "Simulator",
-                    subtitle = "Desktop WS",
+                    title = "SIMULATOR",
+                    subtitle = "DESKTOP WS",
                     selected = selectedGroup == LinkModeGroup.SIMULATOR,
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -270,38 +320,84 @@ fun BandConnectionSheet(
                         showPasteBox = showPasteBox,
                         pastedLogText = pastedLogText,
                         onSelectTransport = { RideMapForegroundService.selectBackend(it) },
+                        onAutoDetectBand = {
+                            val detected = RideMapForegroundService.autoDetectBondedBand(context)
+                            if (detected != null) {
+                                val mergedMac = detected.mac.trim()
+                                val mergedKey = detected.encryptKeyHex.trim().ifBlank { keyInput.trim() }
+                                val mergedName = detected.deviceName.trim().ifBlank { "Xiaomi Smart Band 11" }
+                                val merged = BandCredentials(
+                                    mac = mergedMac,
+                                    encryptKeyHex = mergedKey,
+                                    deviceName = mergedName
+                                )
+                                macInput = merged.mac
+                                keyInput = merged.encryptKeyHex
+                                deviceNameInput = merged.deviceName
+                                RideMapForegroundService.updateCredentials(merged)
+                                val msg = "Detected ${merged.deviceName} (${merged.mac})"
+                                feedbackBanner = true to msg
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            } else {
+                                val msg = "No bonded Xiaomi Smart Band 11 found. Pair in Bluetooth / Mi Fitness first."
+                                feedbackBanner = false to msg
+                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         onMacChange = {
                             macInput = it
                             RideMapForegroundService.updateCredentials(
-                                BandCredentials(mac = it.trim(), encryptKeyHex = keyInput.trim(), deviceName = deviceNameInput.trim())
+                                BandCredentials(
+                                    mac = it.trim(),
+                                    encryptKeyHex = keyInput.trim(),
+                                    deviceName = deviceNameInput.trim()
+                                )
                             )
                         },
                         onKeyChange = {
                             keyInput = it
                             RideMapForegroundService.updateCredentials(
-                                BandCredentials(mac = macInput.trim(), encryptKeyHex = it.trim(), deviceName = deviceNameInput.trim())
+                                BandCredentials(
+                                    mac = macInput.trim(),
+                                    encryptKeyHex = it.trim(),
+                                    deviceName = deviceNameInput.trim()
+                                )
                             )
                         },
                         onDeviceNameChange = {
                             deviceNameInput = it
                             RideMapForegroundService.updateCredentials(
-                                BandCredentials(mac = macInput.trim(), encryptKeyHex = keyInput.trim(), deviceName = it.trim())
+                                BandCredentials(
+                                    mac = macInput.trim(),
+                                    encryptKeyHex = keyInput.trim(),
+                                    deviceName = it.trim()
+                                )
                             )
                         },
                         onPickLogFile = { logFilePicker.launch(arrayOf("*/*")) },
                         onTogglePasteBox = { showPasteBox = !showPasteBox },
                         onPastedLogChange = { pastedLogText = it },
                         onParsePastedLog = {
-                            val parsed = RideMapForegroundService.parseMiFitnessLogText(pastedLogText)
-                            if (parsed != null) {
-                                macInput = parsed.mac
-                                keyInput = parsed.encryptKeyHex
-                                deviceNameInput = parsed.deviceName
-                                RideMapForegroundService.updateCredentials(parsed)
+                            val parsed = parseLogTextWithFallback(pastedLogText)
+                            if (parsed != null && (parsed.encryptKeyHex.isNotBlank() || parsed.mac.isNotBlank())) {
+                                val mergedMac = macInput.trim().ifBlank { parsed.mac.trim() }
+                                val mergedKey = parsed.encryptKeyHex.trim().ifBlank { keyInput.trim() }
+                                val mergedName = deviceNameInput.trim().ifBlank {
+                                    parsed.deviceName.trim().ifBlank { "Xiaomi Smart Band 11" }
+                                }
+                                val merged = BandCredentials(
+                                    mac = mergedMac,
+                                    encryptKeyHex = mergedKey,
+                                    deviceName = mergedName
+                                )
+                                macInput = merged.mac
+                                keyInput = merged.encryptKeyHex
+                                deviceNameInput = merged.deviceName
+                                RideMapForegroundService.updateCredentials(merged)
                                 showPasteBox = false
-                                feedbackBanner = true to "Parsed ${parsed.mac} + 32-hex encryptKey from pasted text."
+                                feedbackBanner = true to "Extracted 32-hex encryptKey (${merged.mac.ifBlank { "set MAC" }})."
                             } else {
-                                feedbackBanner = false to "Could not locate MAC + 32-hex encryptKey in pasted text."
+                                feedbackBanner = false to "Could not locate MAC or 32-hex encryptKey in pasted text."
                             }
                         },
                         onConnect = {
@@ -315,7 +411,13 @@ fun BandConnectionSheet(
                             RideMapForegroundService.connectBand(context)
                         },
                         onDisconnect = { RideMapForegroundService.disconnectBand() },
-                        onPickRpk = { rpkFilePicker.launch(arrayOf("*/*")) }
+                        onPickRpk = { rpkFilePicker.launch(arrayOf("*/*")) },
+                        onLaunchBandApp = {
+                            RideMapForegroundService.launchBandApp()
+                            val msg = "Sent Launch Band App command to Band 11."
+                            feedbackBanner = true to msg
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
                     )
                 }
 
@@ -360,6 +462,7 @@ private fun DirectBluetoothPanel(
     showPasteBox: Boolean,
     pastedLogText: String,
     onSelectTransport: (TransportBackend) -> Unit,
+    onAutoDetectBand: () -> Unit,
     onMacChange: (String) -> Unit,
     onKeyChange: (String) -> Unit,
     onDeviceNameChange: (String) -> Unit,
@@ -369,7 +472,8 @@ private fun DirectBluetoothPanel(
     onParsePastedLog: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
-    onPickRpk: () -> Unit
+    onPickRpk: () -> Unit,
+    onLaunchBandApp: () -> Unit
 ) {
     val isConnectedOrBusy = connectionStatus == ConnectionStatus.CONNECTED ||
         connectionStatus == ConnectionStatus.CONNECTING ||
@@ -381,19 +485,41 @@ private fun DirectBluetoothPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(RideColors.CockpitElevated)
-            .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaxapacityColors.GraphiteCard)
+            .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(12.dp))
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
+        // 3-Step Band 11 Quick Setup Guide
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaxapacityColors.CockpitDeep)
+                .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(8.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "BAND 11 DIRECT SETUP // 3 STEPS",
+                style = RideTextStyles.SectionHeader.copy(
+                    color = MaxapacityColors.VoltageYellow,
+                    fontSize = 10.sp
+                )
+            )
+            ChecklistRow("1", "Tap Auto-Detect Bonded Band 11 to grab your Band 11 MAC.")
+            ChecklistRow("2", "Tap Import Mi Fitness Log (XiaomiFit.main.log in Downloads) for 32-hex encryptKey.")
+            ChecklistRow("3", "Force-stop Mi Fitness → Connect Band 11 & Sideload .rpk.")
+        }
+
         // SPP vs BLE transport switch
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SubPillOption(
-                label = "SPP Classic (Fast Map)",
+                label = "SPP CLASSIC (FAST)",
                 selected = backend == TransportBackend.XIAOMI_DIRECT_SPP,
                 modifier = Modifier.weight(1f),
                 onClick = { onSelectTransport(TransportBackend.XIAOMI_DIRECT_SPP) }
@@ -406,36 +532,62 @@ private fun DirectBluetoothPanel(
             )
         }
 
-        // Key Extraction helpers
+        // Prominent Voltage Yellow One-Tap Auto-Detect Bonded Band 11 CTA
+        Button(
+            onClick = onAutoDetectBand,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp),
+            shape = RoundedCornerShape(9.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaxapacityColors.VoltageYellow,
+                contentColor = MaxapacityColors.DarkInk
+            )
+        ) {
+            Text(
+                text = "AUTO-DETECT BONDED BAND 11",
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.4.sp,
+                maxLines = 1
+            )
+        }
+
+        // Import Mi Fitness Log + Paste Log Text Helpers
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(
                 onClick = onPickLogFile,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, RideColors.ElectricCyan),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = RideColors.ElectricCyan)
+                modifier = Modifier.weight(1.15f),
+                shape = RoundedCornerShape(9.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                border = BorderStroke(1.5.dp, MaxapacityColors.TronCyan),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaxapacityColors.TronCyan)
             ) {
                 Text(
-                    text = "Import Log / ZIP",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
+                    text = "IMPORT MI FITNESS LOG",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.8.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             OutlinedButton(
                 onClick = onTogglePasteBox,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, RideColors.HighlightBorder),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = RideColors.CrispWhite)
+                modifier = Modifier.weight(0.85f),
+                shape = RoundedCornerShape(9.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                border = BorderStroke(1.dp, MaxapacityColors.GraphiteBorderStrong),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaxapacityColors.ChromeSilver)
             ) {
                 Text(
-                    text = if (showPasteBox) "Hide Paste Box" else "Paste Log Text",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = if (showPasteBox) "HIDE PASTE" else "PASTE LOG",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.8.sp,
                     maxLines = 1
                 )
             }
@@ -446,7 +598,7 @@ private fun DirectBluetoothPanel(
                 OutlinedTextField(
                     value = pastedLogText,
                     onValueChange = onPastedLogChange,
-                    label = { Text("Paste Mi Fitness / XiaomiWear log snippet") },
+                    label = { Text("Paste XiaomiFit.main.log snippet") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 84.dp, max = 140.dp),
@@ -456,18 +608,22 @@ private fun DirectBluetoothPanel(
                 Button(
                     onClick = onParsePastedLog,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = RideColors.ElectricCyan,
-                        contentColor = RideColors.Obsidian
+                        containerColor = MaxapacityColors.TronCyan,
+                        contentColor = MaxapacityColors.DarkInk
                     )
                 ) {
-                    Text("Extract MAC & EncryptKey", fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        text = "EXTRACT ENCRYPTKEY",
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.2.sp
+                    )
                 }
             }
         }
 
-        // Manual edit fields
+        // Manual / Auto-Filled Credentials
         OutlinedTextField(
             value = deviceNameInput,
             onValueChange = onDeviceNameChange,
@@ -484,7 +640,13 @@ private fun DirectBluetoothPanel(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             textStyle = RideTextStyles.MonoConsole.copy(fontSize = 13.sp),
-            colors = cockpitFieldColors()
+            colors = cockpitFieldColors(
+                accentBorder = if (macInput.trim().length >= 17) {
+                    MaxapacityColors.VoltageYellow
+                } else {
+                    MaxapacityColors.TronCyan
+                }
+            )
         )
 
         OutlinedTextField(
@@ -500,50 +662,76 @@ private fun DirectBluetoothPanel(
             modifier = Modifier.fillMaxWidth(),
             textStyle = RideTextStyles.MonoConsole.copy(fontSize = 12.sp),
             colors = cockpitFieldColors(
-                accentBorder = if (keyValid) RideColors.Emerald else RideColors.ElectricCyan
+                accentBorder = if (keyValid) MaxapacityColors.OkEmerald else MaxapacityColors.TronCyan
             )
         )
 
-        // Primary Actions: Connect Band 11 + Sideload .rpk
+        // Primary Connect Band 11 CTA (Voltage Yellow -> Tron Cyan gradient, Alert Red when connected/busy)
+        val connectShape = RoundedCornerShape(10.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(connectShape)
+                .background(
+                    if (isConnectedOrBusy) MaxapacityColors.AlertGradient
+                    else MaxapacityColors.VoltageGradient
+                )
+                .clickable { if (isConnectedOrBusy) onDisconnect() else onConnect() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = when (connectionStatus) {
+                    ConnectionStatus.CONNECTED -> "DISCONNECT BAND 11"
+                    ConnectionStatus.CONNECTING, ConnectionStatus.AUTHENTICATING -> "CANCEL LINK"
+                    else -> "CONNECT BAND 11"
+                },
+                fontWeight = FontWeight.Black,
+                fontSize = 13.5.sp,
+                letterSpacing = 1.5.sp,
+                color = if (isConnectedOrBusy) MaxapacityColors.WarmInk else MaxapacityColors.DarkInk
+            )
+        }
+
+        // Secondary Hardware Actions: Sideload .rpk + Launch Band App
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(
-                onClick = { if (isConnectedOrBusy) onDisconnect() else onConnect() },
-                modifier = Modifier
-                    .weight(1.35f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isConnectedOrBusy) RideColors.DangerCoral else RideColors.ElectricCyan,
-                    contentColor = if (isConnectedOrBusy) RideColors.CrispWhite else RideColors.Obsidian
-                )
-            ) {
-                Text(
-                    text = when (connectionStatus) {
-                        ConnectionStatus.CONNECTED -> "Disconnect Band"
-                        ConnectionStatus.CONNECTING, ConnectionStatus.AUTHENTICATING -> "Cancel Link"
-                        else -> "Connect Band 11"
-                    },
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.sp
-                )
-            }
-
             OutlinedButton(
                 onClick = onPickRpk,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, RideColors.Emerald),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = RideColors.Emerald)
+                    .height(44.dp),
+                shape = RoundedCornerShape(9.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                border = BorderStroke(1.5.dp, MaxapacityColors.TronCyan),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaxapacityColors.TronCyan)
             ) {
                 Text(
-                    text = "Sideload .rpk",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 12.sp,
+                    text = "SIDELOAD .RPK",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.0.sp,
+                    maxLines = 1
+                )
+            }
+
+            OutlinedButton(
+                onClick = onLaunchBandApp,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(44.dp),
+                shape = RoundedCornerShape(9.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                border = BorderStroke(1.5.dp, MaxapacityColors.VoltageYellow),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaxapacityColors.VoltageYellow)
+            ) {
+                Text(
+                    text = "LAUNCH BAND APP",
+                    fontWeight = FontWeight.Black,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.0.sp,
                     maxLines = 1
                 )
             }
@@ -561,38 +749,37 @@ private fun InterconnectPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(RideColors.CockpitElevated)
-            .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaxapacityColors.GraphiteCard)
+            .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(12.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Mi Fitness / Notify Interconnect Checklist",
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = RideColors.CrispWhite
+            text = "MI FITNESS / NOTIFY INTERCONNECT",
+            style = RideTextStyles.SectionHeader.copy(color = MaxapacityColors.VoltageYellow)
         )
         ChecklistRow("1", "Pair Xiaomi Smart Band 11 in Mi Fitness or Notify for Xiaomi.")
-        ChecklistRow("2", "Ensure RideBand Vela app (com.rideband.nav) is installed on the Band.")
+        ChecklistRow("2", "Ensure MAXAPACITY Nav Vela app (com.rideband.nav) is installed on the Band.")
         ChecklistRow("3", "Add Xiaomi xms-wearable-lib AAR or enable Notify Broadcast Bridge.")
-        ChecklistRow("4", "Keep Bluetooth active — RideBand streams map chunks over Interconnect.")
+        ChecklistRow("4", "Keep Bluetooth active — map chunks stream automatically over Interconnect.")
 
         Spacer(modifier = Modifier.height(2.dp))
         Button(
             onClick = { if (isConnected) onDisconnect() else onConnect() },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp),
+                .height(46.dp),
+            shape = RoundedCornerShape(9.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isConnected) RideColors.DangerCoral else RideColors.ElectricCyan,
-                contentColor = if (isConnected) RideColors.CrispWhite else RideColors.Obsidian
+                containerColor = if (isConnected) MaxapacityColors.ErrorRed else MaxapacityColors.VoltageYellow,
+                contentColor = if (isConnected) MaxapacityColors.WarmInk else MaxapacityColors.DarkInk
             )
         ) {
             Text(
-                text = if (isConnected) "Disconnect Interconnect" else "Bind Interconnect Bridge",
-                fontWeight = FontWeight.ExtraBold
+                text = if (isConnected) "DISCONNECT INTERCONNECT" else "BIND INTERCONNECT BRIDGE",
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.3.sp
             )
         }
     }
@@ -611,17 +798,15 @@ private fun SimulatorPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(RideColors.CockpitElevated)
-            .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaxapacityColors.GraphiteCard)
+            .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(12.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Desktop Band 11 WebSocket Simulator",
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = RideColors.CrispWhite
+            text = "DESKTOP BAND 11 WEBSOCKET SIMULATOR",
+            style = RideTextStyles.SectionHeader.copy(color = MaxapacityColors.VoltageYellow)
         )
         OutlinedTextField(
             value = simulatorUrl,
@@ -635,20 +820,20 @@ private fun SimulatorPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(RideColors.ConsoleSurface)
-                .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaxapacityColors.ConsoleDeep)
+                .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(8.dp))
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = "USB PIXEL 4A FORWARDING TIP",
-                style = RideTextStyles.MetricCaption.copy(color = RideColors.ElectricCyan)
+                style = RideTextStyles.MetricCaption.copy(color = MaxapacityColors.TronCyan)
             )
             Text(
                 text = "adb reverse tcp:8765 tcp:8765",
                 style = RideTextStyles.MonoConsole.copy(
-                    color = RideColors.Emerald,
+                    color = MaxapacityColors.VoltageYellow,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
@@ -656,7 +841,7 @@ private fun SimulatorPanel(
             Text(
                 text = "Run once over USB so 127.0.0.1:8765 reaches your host Band 11 simulator.",
                 fontSize = 11.sp,
-                color = RideColors.MutedSteel
+                color = MaxapacityColors.MutedGraphite
             )
         }
 
@@ -664,16 +849,17 @@ private fun SimulatorPanel(
             onClick = { if (isConnectedOrBusy) onDisconnect() else onConnect() },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp),
+                .height(46.dp),
+            shape = RoundedCornerShape(9.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isConnectedOrBusy) RideColors.DangerCoral else RideColors.ElectricCyan,
-                contentColor = if (isConnectedOrBusy) RideColors.CrispWhite else RideColors.Obsidian
+                containerColor = if (isConnectedOrBusy) MaxapacityColors.ErrorRed else MaxapacityColors.TronCyan,
+                contentColor = if (isConnectedOrBusy) MaxapacityColors.WarmInk else MaxapacityColors.DarkInk
             )
         ) {
             Text(
-                text = if (isConnectedOrBusy) "Disconnect Simulator" else "Connect Band 11 Simulator",
-                fontWeight = FontWeight.ExtraBold
+                text = if (isConnectedOrBusy) "DISCONNECT SIMULATOR" else "CONNECT BAND 11 SIMULATOR",
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.3.sp
             )
         }
     }
@@ -691,9 +877,9 @@ private fun ProtocolDiagnosticsConsole(state: RideUiState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(RideColors.ConsoleSurface)
-            .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaxapacityColors.ConsoleDeep)
+            .border(1.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(12.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -703,43 +889,48 @@ private fun ProtocolDiagnosticsConsole(state: RideUiState) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "PROTOCOL & LINK DIAGNOSTICS",
-                style = RideTextStyles.MetricCaption.copy(color = RideColors.ElectricCyan)
+                text = "PROTOCOL DIAGNOSTICS",
+                style = RideTextStyles.MetricCaption.copy(color = MaxapacityColors.TronCyan)
             )
             Text(
-                text = "F#${stats.frameId} · ${String.format(Locale.US, "%.1f", stats.bytes / 1024f)}KB · ${stats.chunks}ch · ${stats.encodeMs}ms/${stats.transferMs}ms",
-                style = RideTextStyles.MetricCaption.copy(color = RideColors.MutedSteel)
+                text = "F#${stats.frameId} · ${String.format(Locale.US, "%.1f", stats.bytes / 1024f)}KB · ${stats.chunks}CH · ${stats.encodeMs}ms/${stats.transferMs}ms",
+                style = RideTextStyles.MetricCaption.copy(
+                    color = MaxapacityColors.MutedGraphite,
+                    letterSpacing = 0.4.sp
+                )
             )
         }
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(145.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF020408))
-                .border(0.75.dp, RideColors.SubtleBorder, RoundedCornerShape(10.dp))
+                .height(140.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF050507))
+                .border(0.75.dp, MaxapacityColors.GraphiteBorder, RoundedCornerShape(8.dp))
                 .padding(8.dp)
                 .verticalScroll(logScroll)
         ) {
             if (state.protocolLog.isEmpty()) {
                 Text(
                     text = "Awaiting handshake, chunk frames, or ACKs...",
-                    style = RideTextStyles.MonoConsole.copy(color = RideColors.DimSteel)
+                    style = RideTextStyles.MonoConsole.copy(color = MaxapacityColors.DimGraphite)
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     state.protocolLog.takeLast(80).forEach { line ->
                         val lineColor = when {
                             line.contains("ERR", ignoreCase = true) ||
-                                line.contains("FAIL", ignoreCase = true) -> RideColors.DangerCoral
+                                line.contains("FAIL", ignoreCase = true) -> MaxapacityColors.ErrorRed
                             line.contains("ACK", ignoreCase = true) ||
                                 line.contains("CONNECTED", ignoreCase = true) ||
-                                line.contains("AUTH OK", ignoreCase = true) -> RideColors.Emerald
+                                line.contains("AUTH OK", ignoreCase = true) -> MaxapacityColors.OkEmerald
                             line.contains("TX", ignoreCase = true) ||
                                 line.contains("FRAME", ignoreCase = true) ||
-                                line.contains("CHUNK", ignoreCase = true) -> RideColors.ElectricCyan
-                            else -> RideColors.CrispWhite.copy(alpha = 0.88f)
+                                line.contains("CHUNK", ignoreCase = true) -> MaxapacityColors.TronCyan
+                            line.contains("LAUNCH", ignoreCase = true) ||
+                                line.contains("DETECT", ignoreCase = true) -> MaxapacityColors.VoltageYellow
+                            else -> MaxapacityColors.WarmInk.copy(alpha = 0.88f)
                         }
                         Text(
                             text = line,
@@ -763,14 +954,15 @@ private fun ModeTabButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(8.dp)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) RideColors.CockpitElevated else Color.Transparent)
+            .clip(shape)
+            .background(if (selected) MaxapacityColors.GraphiteCard else Color.Transparent)
             .border(
-                width = 1.dp,
-                color = if (selected) RideColors.ElectricCyan else Color.Transparent,
-                shape = RoundedCornerShape(10.dp)
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) MaxapacityColors.VoltageYellow else Color.Transparent,
+                shape = shape
             )
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 6.dp),
@@ -778,16 +970,18 @@ private fun ModeTabButton(
     ) {
         Text(
             text = title,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (selected) RideColors.ElectricCyan else RideColors.CrispWhite,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.0.sp,
+            color = if (selected) MaxapacityColors.VoltageYellow else MaxapacityColors.WarmInk,
             maxLines = 1
         )
         Text(
             text = subtitle,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = RideColors.MutedSteel,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp,
+            color = if (selected) MaxapacityColors.TronCyan else MaxapacityColors.MutedGraphite,
             maxLines = 1
         )
     }
@@ -800,14 +994,15 @@ private fun SubPillOption(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(8.dp)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) RideColors.CyanMuted else RideColors.Obsidian)
+            .clip(shape)
+            .background(if (selected) MaxapacityColors.TronCyanMuted else MaxapacityColors.CockpitDeep)
             .border(
-                width = 1.dp,
-                color = if (selected) RideColors.ElectricCyan else RideColors.SubtleBorder,
-                shape = RoundedCornerShape(10.dp)
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) MaxapacityColors.TronCyan else MaxapacityColors.GraphiteBorder,
+                shape = shape
             )
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 8.dp),
@@ -815,9 +1010,10 @@ private fun SubPillOption(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) RideColors.ElectricCyan else RideColors.MutedSteel,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.0.sp,
+            color = if (selected) MaxapacityColors.TronCyan else MaxapacityColors.MutedGraphite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -827,30 +1023,35 @@ private fun SubPillOption(
 @Composable
 private fun ConnectionBadge(status: ConnectionStatus) {
     val (color, label) = when (status) {
-        ConnectionStatus.CONNECTED -> RideColors.Emerald to "CONNECTED"
-        ConnectionStatus.CONNECTING -> RideColors.Amber to "CONNECTING"
-        ConnectionStatus.AUTHENTICATING -> RideColors.Amber to "AUTH"
-        ConnectionStatus.ERROR -> RideColors.DangerCoral to "ERROR"
-        ConnectionStatus.DISCONNECTED -> RideColors.DimSteel to "OFFLINE"
+        ConnectionStatus.CONNECTED -> MaxapacityColors.OkEmerald to "CONNECTED"
+        ConnectionStatus.CONNECTING -> MaxapacityColors.WarnAmber to "LINKING"
+        ConnectionStatus.AUTHENTICATING -> MaxapacityColors.WarnAmber to "AUTH"
+        ConnectionStatus.ERROR -> MaxapacityColors.ErrorRed to "ERROR"
+        ConnectionStatus.DISCONNECTED -> MaxapacityColors.DimGraphite to "OFFLINE"
     }
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(shape)
             .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.65f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .border(1.5.dp, color.copy(alpha = 0.75f), shape)
+            .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
+                .size(6.5.dp)
                 .clip(CircleShape)
                 .background(color)
         )
         Text(
             text = label,
-            style = RideTextStyles.MetricCaption.copy(color = color, fontWeight = FontWeight.ExtraBold)
+            style = RideTextStyles.MetricCaption.copy(
+                color = color,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.2.sp
+            )
         )
     }
 }
@@ -864,42 +1065,57 @@ private fun ChecklistRow(step: String, text: String) {
     ) {
         Box(
             modifier = Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(RideColors.CyanMuted)
-                .border(1.dp, RideColors.ElectricCyan.copy(alpha = 0.6f), CircleShape),
+                .size(19.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(MaxapacityColors.VoltageYellowMuted)
+                .border(1.dp, MaxapacityColors.VoltageYellow.copy(alpha = 0.7f), RoundedCornerShape(5.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = step,
                 fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = RideColors.ElectricCyan
+                fontWeight = FontWeight.Black,
+                color = MaxapacityColors.VoltageYellow
             )
         }
         Text(
             text = text,
-            fontSize = 12.sp,
-            color = RideColors.CrispWhite.copy(alpha = 0.9f),
-            lineHeight = 17.sp,
+            fontSize = 11.5.sp,
+            color = MaxapacityColors.WarmInk.copy(alpha = 0.90f),
+            lineHeight = 16.sp,
             modifier = Modifier.weight(1f)
         )
     }
 }
 
 @Composable
-private fun cockpitFieldColors(accentBorder: Color = RideColors.ElectricCyan) =
+private fun cockpitFieldColors(accentBorder: Color = MaxapacityColors.TronCyan) =
     OutlinedTextFieldDefaults.colors(
         focusedBorderColor = accentBorder,
-        unfocusedBorderColor = RideColors.SubtleBorder,
-        focusedTextColor = RideColors.CrispWhite,
-        unfocusedTextColor = RideColors.CrispWhite,
-        focusedContainerColor = RideColors.Obsidian,
-        unfocusedContainerColor = RideColors.Obsidian,
-        cursorColor = RideColors.ElectricCyan,
+        unfocusedBorderColor = MaxapacityColors.GraphiteBorder,
+        focusedTextColor = MaxapacityColors.WarmInk,
+        unfocusedTextColor = MaxapacityColors.WarmInk,
+        focusedContainerColor = MaxapacityColors.CockpitDeep,
+        unfocusedContainerColor = MaxapacityColors.CockpitDeep,
+        cursorColor = MaxapacityColors.VoltageYellow,
         focusedLabelColor = accentBorder,
-        unfocusedLabelColor = RideColors.MutedSteel
+        unfocusedLabelColor = MaxapacityColors.MutedGraphite
     )
+
+private fun parseLogTextWithFallback(content: String): BandCredentials? {
+    val parsed = RideMapForegroundService.parseMiFitnessLogText(content)
+    if (parsed != null) return parsed
+    val keyMatch = KEY_FALLBACK_REGEX.find(content)?.groupValues?.getOrNull(1)
+    return if (!keyMatch.isNullOrBlank()) {
+        BandCredentials(
+            mac = "",
+            encryptKeyHex = keyMatch.lowercase(Locale.US),
+            deviceName = "Xiaomi Smart Band 11"
+        )
+    } else {
+        null
+    }
+}
 
 private fun extractCredentialsFromUri(context: Context, uri: Uri): BandCredentials? {
     val resolver = context.contentResolver
@@ -918,7 +1134,7 @@ private fun extractCredentialsFromUri(context: Context, uri: Uri): BandCredentia
                 while (entry != null) {
                     if (!entry.isDirectory) {
                         val content = readBoundedText(zis, maxBytes = 4 * 1024 * 1024)
-                        val parsed = RideMapForegroundService.parseMiFitnessLogText(content)
+                        val parsed = parseLogTextWithFallback(content)
                         if (parsed != null) return parsed
                     }
                     entry = zis.nextEntry
@@ -927,7 +1143,7 @@ private fun extractCredentialsFromUri(context: Context, uri: Uri): BandCredentia
             null
         } else {
             val content = readBoundedText(buffered, maxBytes = 6 * 1024 * 1024)
-            RideMapForegroundService.parseMiFitnessLogText(content)
+            parseLogTextWithFallback(content)
         }
     }
 }

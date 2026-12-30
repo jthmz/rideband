@@ -62,7 +62,7 @@ import com.rideband.nav.model.TransportBackend
 import com.rideband.nav.model.TurnCue
 import com.rideband.nav.service.RideMapForegroundService
 import com.rideband.nav.ui.components.BandPillPreview
-import com.rideband.nav.ui.theme.RideColors
+import com.rideband.nav.ui.theme.MaxapacityColors
 import com.rideband.nav.ui.theme.RideTextStyles
 import kotlinx.coroutines.delay
 import org.maplibre.android.MapLibre
@@ -148,7 +148,7 @@ fun RideCockpitScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(RideColors.Obsidian)
+            .background(MaxapacityColors.CockpitDeep)
     ) {
         // 1. Full-Bleed Live MapLibre Vector Map
         LiveMapLibreSurface(
@@ -158,31 +158,31 @@ fun RideCockpitScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Subtle top & bottom gradient scrims for daylight HUD legibility
+        // Subtle Graphite Obsidian top & bottom scrims for crisp daylight HUD legibility
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(130.dp)
+                .height(145.dp)
                 .align(Alignment.TopCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xB3070A0F), Color.Transparent)
+                        colors = listOf(Color(0xC80B0B0E), Color.Transparent)
                     )
                 )
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(190.dp)
+                .height(195.dp)
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color(0xCC070A0F))
+                        colors = listOf(Color.Transparent, Color(0xD90B0B0E))
                     )
                 )
         )
 
-        // 2. Top Floating Telemetry Capsule + Optional Turn Banner + Permission Prompt
+        // 2. Top Floating MAXAPACITY Telemetry Bar + Optional Turn Banner + Permission Prompt
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -237,13 +237,13 @@ fun RideCockpitScreen(
             }
         }
 
-        // 4. Right-Edge Glove-Friendly Map Controls (anchored above bottom dock so they never collide with Band Mirror)
+        // 4. Right-Edge Glove-Friendly Race-Team Map Controls
         RightEdgeMapControls(
             state = state,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = 12.dp, bottom = 152.dp),
+                .padding(end = 12.dp, bottom = 154.dp),
             onZoomIn = {
                 RideMapForegroundService.setZoom((state.zoom + 1).coerceAtMost(19))
             },
@@ -261,7 +261,7 @@ fun RideCockpitScreen(
             }
         )
 
-        // 5. Bottom Floating Rider Control Dock
+        // 5. Bottom Floating MAXAPACITY Rider Control Dock
         BottomRiderControlDock(
             state = state,
             demoSimRunning = demoSimRunning,
@@ -446,18 +446,18 @@ private fun installCockpitOverlayLayers(style: Style, state: RideUiState) {
     if (style.getLayer(LAYER_ROUTE_CASING) == null) {
         style.addLayer(
             LineLayer(LAYER_ROUTE_CASING, SRC_ROUTE).withProperties(
-                PropertyFactory.lineColor("#071320"),
-                PropertyFactory.lineWidth(9f),
+                PropertyFactory.lineColor("#0B0B14"),
+                PropertyFactory.lineWidth(9.5f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-                PropertyFactory.lineOpacity(0.85f)
+                PropertyFactory.lineOpacity(0.90f)
             )
         )
     }
     if (style.getLayer(LAYER_ROUTE_LINE) == null) {
         style.addLayer(
             LineLayer(LAYER_ROUTE_LINE, SRC_ROUTE).withProperties(
-                PropertyFactory.lineColor("#00E5FF"),
+                PropertyFactory.lineColor("#1FE0FA"),
                 PropertyFactory.lineWidth(5f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
@@ -465,32 +465,35 @@ private fun installCockpitOverlayLayers(style: Style, state: RideUiState) {
             )
         )
     }
+    // Tron Cyan directional heading beam
     if (style.getLayer(LAYER_HEADING) == null) {
         style.addLayer(
             LineLayer(LAYER_HEADING, SRC_HEADING).withProperties(
-                PropertyFactory.lineColor("#00E5FF"),
-                PropertyFactory.lineWidth(4.5f),
+                PropertyFactory.lineColor("#1FE0FA"),
+                PropertyFactory.lineWidth(5f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-                PropertyFactory.lineOpacity(0.85f)
+                PropertyFactory.lineOpacity(0.92f)
             )
         )
     }
+    // Tron Cyan ambient rider halo
     if (style.getLayer(LAYER_RIDER_HALO) == null) {
         style.addLayer(
             CircleLayer(LAYER_RIDER_HALO, SRC_RIDER).withProperties(
-                PropertyFactory.circleRadius(18f),
-                PropertyFactory.circleColor("#00E5FF"),
-                PropertyFactory.circleOpacity(0.24f)
+                PropertyFactory.circleRadius(if (state.rideActive) 21f else 18f),
+                PropertyFactory.circleColor("#1FE0FA"),
+                PropertyFactory.circleOpacity(if (state.rideActive) 0.30f else 0.22f)
             )
         )
     }
+    // Voltage Yellow rider core marker
     if (style.getLayer(LAYER_RIDER_CORE) == null) {
         style.addLayer(
             CircleLayer(LAYER_RIDER_CORE, SRC_RIDER).withProperties(
-                PropertyFactory.circleRadius(8.5f),
-                PropertyFactory.circleColor(if (state.rideActive) "#22C55E" else "#00E5FF"),
+                PropertyFactory.circleRadius(9f),
+                PropertyFactory.circleColor("#FFEA19"),
                 PropertyFactory.circleStrokeWidth(3f),
-                PropertyFactory.circleStrokeColor("#F8FAFC")
+                PropertyFactory.circleStrokeColor("#0B0B14")
             )
         )
     }
@@ -504,8 +507,13 @@ private fun updateCockpitOverlayGeoJson(style: Style, state: RideUiState) {
     style.getSourceAs<GeoJsonSource>(SRC_RIDER)?.setGeoJson(
         buildRiderPointGeoJson(state.latitude, state.longitude)
     )
+    style.getLayerAs<CircleLayer>(LAYER_RIDER_HALO)?.setProperties(
+        PropertyFactory.circleRadius(if (state.rideActive) 21f else 18f),
+        PropertyFactory.circleColor("#1FE0FA"),
+        PropertyFactory.circleOpacity(if (state.rideActive) 0.30f else 0.22f)
+    )
     style.getLayerAs<CircleLayer>(LAYER_RIDER_CORE)?.setProperties(
-        PropertyFactory.circleColor(if (state.rideActive) "#22C55E" else "#00E5FF")
+        PropertyFactory.circleColor("#FFEA19")
     )
 }
 
@@ -515,16 +523,16 @@ private fun TopTelemetryCapsule(
     onOpenBandSheet: () -> Unit
 ) {
     val gpsColor = when {
-        state.gpsAccuracyM <= 0f -> RideColors.DimSteel
-        state.gpsAccuracyM <= 12f -> RideColors.Emerald
-        state.gpsAccuracyM <= 28f -> RideColors.Amber
-        else -> RideColors.DangerCoral
+        state.gpsAccuracyM <= 0f -> MaxapacityColors.DimGraphite
+        state.gpsAccuracyM <= 12f -> MaxapacityColors.OkEmerald
+        state.gpsAccuracyM <= 28f -> MaxapacityColors.WarnAmber
+        else -> MaxapacityColors.ErrorRed
     }
     val statusColor = when (state.connectionStatus) {
-        ConnectionStatus.CONNECTED -> RideColors.Emerald
-        ConnectionStatus.CONNECTING, ConnectionStatus.AUTHENTICATING -> RideColors.Amber
-        ConnectionStatus.ERROR -> RideColors.DangerCoral
-        ConnectionStatus.DISCONNECTED -> RideColors.DimSteel
+        ConnectionStatus.CONNECTED -> MaxapacityColors.OkEmerald
+        ConnectionStatus.CONNECTING, ConnectionStatus.AUTHENTICATING -> MaxapacityColors.WarnAmber
+        ConnectionStatus.ERROR -> MaxapacityColors.ErrorRed
+        ConnectionStatus.DISCONNECTED -> MaxapacityColors.DimGraphite
     }
     val backendTag = when (state.backend) {
         TransportBackend.XIAOMI_DIRECT_SPP -> "SPP"
@@ -533,138 +541,203 @@ private fun TopTelemetryCapsule(
         TransportBackend.SIMULATOR_WS -> "SIM"
     }
     val statusText = when (state.connectionStatus) {
-        ConnectionStatus.CONNECTED -> "Band 11"
-        ConnectionStatus.CONNECTING -> "Linking..."
-        ConnectionStatus.AUTHENTICATING -> "Auth..."
-        ConnectionStatus.ERROR -> "Link Err"
-        ConnectionStatus.DISCONNECTED -> "Band Link"
+        ConnectionStatus.CONNECTED -> "BAND 11"
+        ConnectionStatus.CONNECTING -> "LINKING"
+        ConnectionStatus.AUTHENTICATING -> "AUTH..."
+        ConnectionStatus.ERROR -> "LINK ERR"
+        ConnectionStatus.DISCONNECTED -> "BAND LINK"
     }
 
-    Row(
+    val cardShape = RoundedCornerShape(12.dp)
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(RideColors.CockpitGlassTranslucent)
-            .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(22.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .clip(cardShape)
+            .background(MaxapacityColors.GraphiteGlass)
+            .border(1.dp, MaxapacityColors.GraphiteBorder, cardShape)
     ) {
-        // Left: Speed + Compass Heading + GPS accuracy
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+        // Signature MAXAPACITY Voltage Yellow -> Tron Cyan top energy rail
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(MaxapacityColors.VoltageGradient)
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    text = "${state.speedKmh.roundToInt()}",
-                    style = RideTextStyles.SpeedHero
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-                Text(
-                    text = "km/h",
-                    style = RideTextStyles.SpeedUnit,
-                    modifier = Modifier.padding(bottom = 5.dp)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(30.dp)
-                    .background(RideColors.SubtleBorder)
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Sleek MAXAPACITY corner wordmark tag + live telemetry state
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(MaxapacityColors.TronCyan)
+                    )
                     Text(
-                        text = "${cardinalFromDeg(state.headingDeg)} ${normalizeDeg(state.headingDeg)}°",
-                        style = RideTextStyles.MetricTabular.copy(
-                            color = RideColors.ElectricCyan,
-                            fontSize = 13.sp
+                        text = "MAXAPACITY",
+                        style = RideTextStyles.BrandWordmark
+                    )
+                    Text(
+                        text = "// NAV",
+                        style = RideTextStyles.BrandWordmark.copy(
+                            color = MaxapacityColors.ChromeSilver,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     )
-                    // GPS Accuracy Badge
-                    Row(
+                }
+
+                Text(
+                    text = if (state.rideActive) "LIVE STREAM" else "STANDBY",
+                    style = RideTextStyles.MetricCaption.copy(
+                        color = if (state.rideActive) MaxapacityColors.VoltageYellow else MaxapacityColors.DimGraphite,
+                        fontSize = 9.sp,
+                        letterSpacing = 1.6.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                )
+            }
+
+            // Main Telemetry Row: Huge Speed + Heading & GPS Pill + Band 11 Status Chip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = "${state.speedKmh.roundToInt()}",
+                            style = RideTextStyles.SpeedHero
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "KM/H",
+                            style = RideTextStyles.SpeedUnit,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                    }
+
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(gpsColor.copy(alpha = 0.16f))
-                            .padding(horizontal = 6.dp, vertical = 1.5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .clip(CircleShape)
-                                .background(gpsColor)
+                            .width(1.dp)
+                            .height(30.dp)
+                            .background(MaxapacityColors.GraphiteBorder)
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "${cardinalFromDeg(state.headingDeg)} ${normalizeDeg(state.headingDeg)}°",
+                                style = RideTextStyles.MetricTabular.copy(
+                                    color = MaxapacityColors.TronCyan,
+                                    fontSize = 13.sp
+                                )
+                            )
+                            // GPS Accuracy Tag
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(gpsColor.copy(alpha = 0.16f))
+                                    .border(0.75.dp, gpsColor.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 5.dp, vertical = 1.5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(4.5.dp)
+                                        .clip(CircleShape)
+                                        .background(gpsColor)
+                                )
+                                Text(
+                                    text = if (state.gpsAccuracyM > 0f) "±${state.gpsAccuracyM.roundToInt()}m" else "GPS",
+                                    style = RideTextStyles.MetricCaption.copy(
+                                        color = gpsColor,
+                                        fontSize = 9.sp,
+                                        letterSpacing = 0.6.sp
+                                    )
+                                )
+                            }
+                        }
+                        Text(
+                            text = (state.optionalRoute?.name ?: state.currentRoad.ifBlank { "Free Ride" })
+                                .uppercase(Locale.US),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp,
+                            color = MaxapacityColors.MutedGraphite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Right: Tappable Band 11 Status Chip
+                val chipShape = RoundedCornerShape(10.dp)
+                val chipBorder = when (state.connectionStatus) {
+                    ConnectionStatus.CONNECTED -> MaxapacityColors.OkEmerald
+                    ConnectionStatus.ERROR -> MaxapacityColors.ErrorRed
+                    else -> MaxapacityColors.VoltageYellow.copy(alpha = 0.72f)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .clip(chipShape)
+                        .background(MaxapacityColors.GraphiteElevated)
+                        .border(width = 1.5.dp, color = chipBorder, shape = chipShape)
+                        .clickable(onClick = onOpenBandSheet)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.5.dp)
+                            .clip(CircleShape)
+                            .background(statusColor)
+                    )
+                    Column(horizontalAlignment = Alignment.Start) {
+                        Text(
+                            text = statusText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.1.sp,
+                            color = MaxapacityColors.WarmInk,
+                            maxLines = 1
                         )
                         Text(
-                            text = if (state.gpsAccuracyM > 0f) "±${state.gpsAccuracyM.roundToInt()}m" else "GPS",
+                            text = backendTag,
                             style = RideTextStyles.MetricCaption.copy(
-                                color = gpsColor,
-                                fontSize = 9.5.sp
+                                color = MaxapacityColors.TronCyan,
+                                fontSize = 9.sp,
+                                letterSpacing = 1.2.sp
                             )
                         )
                     }
                 }
-                Text(
-                    text = state.optionalRoute?.name ?: state.currentRoad.ifBlank { "Free Ride" },
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = RideColors.MutedSteel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // Right: Tappable Band 11 Status Chip
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(RideColors.CockpitElevated)
-                .border(
-                    width = 1.dp,
-                    color = if (state.connectionStatus == ConnectionStatus.CONNECTED) {
-                        RideColors.Emerald.copy(alpha = 0.65f)
-                    } else {
-                        RideColors.HighlightBorder
-                    },
-                    shape = RoundedCornerShape(16.dp)
-                )
-                .clickable(onClick = onOpenBandSheet)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(statusColor)
-            )
-            Column(horizontalAlignment = Alignment.Start) {
-                Text(
-                    text = statusText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = RideColors.CrispWhite,
-                    maxLines = 1
-                )
-                Text(
-                    text = backendTag,
-                    style = RideTextStyles.MetricCaption.copy(
-                        color = RideColors.ElectricCyan,
-                        fontSize = 9.5.sp
-                    )
-                )
             }
         }
     }
@@ -676,32 +749,41 @@ private fun CollapsibleBandMirror(
     expanded: Boolean,
     onToggle: () -> Unit
 ) {
+    val toggleShape = RoundedCornerShape(8.dp)
     Column(
         horizontalAlignment = Alignment.End
     ) {
-        // Compact header chip to expand/collapse Band 11 live wrist mirror
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(RideColors.CockpitGlassTranslucent)
-                .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(50))
+                .clip(toggleShape)
+                .background(MaxapacityColors.GraphiteGlass)
+                .border(
+                    width = 1.dp,
+                    color = if (state.rideActive) {
+                        MaxapacityColors.VoltageYellow.copy(alpha = 0.75f)
+                    } else {
+                        MaxapacityColors.GraphiteBorder
+                    },
+                    shape = toggleShape
+                )
                 .clickable(onClick = onToggle)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 9.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(5.5.dp)
                     .clip(CircleShape)
-                    .background(if (state.rideActive) RideColors.Emerald else RideColors.ElectricCyan)
+                    .background(if (state.rideActive) MaxapacityColors.VoltageYellow else MaxapacityColors.TronCyan)
             )
             Text(
-                text = if (expanded) "WRIST MIRROR ▴" else "WRIST MIRROR ▾",
+                text = if (expanded) "BAND 11 ▴" else "BAND 11 ▾",
                 style = RideTextStyles.MetricCaption.copy(
-                    color = RideColors.CrispWhite,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    color = MaxapacityColors.WarmInk,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.4.sp,
+                    fontWeight = FontWeight.Black
                 )
             )
         }
@@ -727,20 +809,22 @@ private fun OptionalTurnCard(
     routeName: String,
     turn: TurnCue
 ) {
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(RideColors.CockpitGlassTranslucent)
-            .border(1.dp, RideColors.ElectricCyan.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clip(shape)
+            .background(MaxapacityColors.GraphiteGlass)
+            .border(1.5.dp, MaxapacityColors.TronCyan.copy(alpha = 0.75f), shape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(RideColors.CyanMuted),
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaxapacityColors.TronCyanMuted)
+                .border(1.dp, MaxapacityColors.TronCyan.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -752,15 +836,16 @@ private fun OptionalTurnCard(
                 },
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Black,
-                color = RideColors.ElectricCyan
+                color = MaxapacityColors.VoltageYellow
             )
         }
         Column {
             Text(
-                text = "${turn.distMeters} m · $routeName",
+                text = "${turn.distMeters}M · ${routeName.uppercase(Locale.US)}",
                 style = RideTextStyles.MetricTabular.copy(
-                    color = RideColors.ElectricCyan,
-                    fontSize = 12.sp
+                    color = MaxapacityColors.TronCyan,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.9.sp
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -769,7 +854,7 @@ private fun OptionalTurnCard(
                 text = turn.text,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = RideColors.CrispWhite,
+                color = MaxapacityColors.WarmInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -779,27 +864,29 @@ private fun OptionalTurnCard(
 
 @Composable
 private fun RecenterPill(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(RideColors.CockpitElevated)
-            .border(1.dp, RideColors.ElectricCyan, RoundedCornerShape(50))
+            .clip(shape)
+            .background(MaxapacityColors.GraphiteCard)
+            .border(1.5.dp, MaxapacityColors.VoltageYellow, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 11.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(7.dp)
+                .size(6.5.dp)
                 .clip(CircleShape)
-                .background(RideColors.ElectricCyan)
+                .background(MaxapacityColors.VoltageYellow)
         )
         Text(
-            text = "RECENTER MAP",
+            text = "RECENTER",
             style = RideTextStyles.MetricCaption.copy(
-                color = RideColors.ElectricCyan,
-                fontWeight = FontWeight.ExtraBold
+                color = MaxapacityColors.VoltageYellow,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.6.sp
             )
         )
     }
@@ -810,31 +897,33 @@ private fun PermissionNoticePill(
     count: Int,
     onGrantClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(RideColors.AmberMuted)
-            .border(1.dp, RideColors.Amber.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+            .clip(shape)
+            .background(MaxapacityColors.WarnAmberMuted)
+            .border(1.5.dp, MaxapacityColors.WarnAmber.copy(alpha = 0.85f), shape)
             .clickable(onClick = onGrantClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Grant $count GPS/Bluetooth permission(s) for live Band 11 riding",
-            fontSize = 12.sp,
+            text = "Grant $count GPS / Bluetooth permission(s) for live Band 11 telemetry",
+            fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
-            color = RideColors.CrispWhite,
+            color = MaxapacityColors.WarmInk,
             modifier = Modifier.weight(1f)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = "ALLOW",
             style = RideTextStyles.MetricCaption.copy(
-                color = RideColors.Amber,
+                color = MaxapacityColors.VoltageYellow,
                 fontWeight = FontWeight.Black,
-                fontSize = 11.sp
+                fontSize = 11.sp,
+                letterSpacing = 1.6.sp
             )
         )
     }
@@ -850,17 +939,18 @@ private fun RightEdgeMapControls(
     onToggleDarkStyle: () -> Unit,
     onForceSync: () -> Unit
 ) {
+    val stackShape = RoundedCornerShape(10.dp)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Grouped + / Z / - glove-friendly zoom stack
+        // Grouped + / Z / - glove-friendly race-team zoom stack
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(15.dp))
-                .background(RideColors.CockpitGlassTranslucent)
-                .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(15.dp)),
+                .clip(stackShape)
+                .background(MaxapacityColors.GraphiteGlass)
+                .border(1.dp, MaxapacityColors.GraphiteBorder, stackShape),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -872,30 +962,31 @@ private fun RightEdgeMapControls(
                 Text(
                     text = "+",
                     fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = RideColors.CrispWhite
+                    fontWeight = FontWeight.Black,
+                    color = MaxapacityColors.WarmInk
                 )
             }
             Box(
                 modifier = Modifier
                     .width(30.dp)
                     .height(1.dp)
-                    .background(RideColors.SubtleBorder)
+                    .background(MaxapacityColors.GraphiteBorder)
             )
             Text(
                 text = "Z${state.zoom}",
                 style = RideTextStyles.MetricCaption.copy(
-                    color = RideColors.ElectricCyan,
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.ExtraBold
+                    color = MaxapacityColors.VoltageYellow,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.8.sp,
+                    fontWeight = FontWeight.Black
                 ),
-                modifier = Modifier.padding(vertical = 3.dp)
+                modifier = Modifier.padding(vertical = 3.5.dp)
             )
             Box(
                 modifier = Modifier
                     .width(30.dp)
                     .height(1.dp)
-                    .background(RideColors.SubtleBorder)
+                    .background(MaxapacityColors.GraphiteBorder)
             )
             Box(
                 modifier = Modifier
@@ -906,55 +997,57 @@ private fun RightEdgeMapControls(
                 Text(
                     text = "−",
                     fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = RideColors.CrispWhite
+                    fontWeight = FontWeight.Black,
+                    color = MaxapacityColors.WarmInk
                 )
             }
         }
 
-        // Heading-Up / North-Up Button
+        // Heading-Up / North-Up Button (Tron Cyan active border)
         GloveIconButton(
             active = state.headingUp,
-            accentColor = RideColors.ElectricCyan,
+            accentColor = MaxapacityColors.TronCyan,
             onClick = onToggleHeadingUp
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CompassGlyph(
                     headingUp = state.headingUp,
                     headingDeg = state.headingDeg,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
                 Text(
                     text = if (state.headingUp) "HU" else "NU",
                     style = RideTextStyles.MetricCaption.copy(
-                        color = if (state.headingUp) RideColors.ElectricCyan else RideColors.MutedSteel,
-                        fontSize = 9.sp
+                        color = if (state.headingUp) MaxapacityColors.TronCyan else MaxapacityColors.MutedGraphite,
+                        fontSize = 8.5.sp,
+                        letterSpacing = 0.8.sp,
+                        fontWeight = FontWeight.Black
                     )
                 )
             }
         }
 
-        // Dark / Light Map Style Toggle
+        // Dark / Light Map Style Toggle (Voltage Yellow active border)
         GloveIconButton(
             active = state.darkMapStyle,
-            accentColor = RideColors.Amber,
+            accentColor = MaxapacityColors.VoltageYellow,
             onClick = onToggleDarkStyle
         ) {
             MapThemeGlyph(
                 dark = state.darkMapStyle,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(21.dp)
             )
         }
 
         // Force Sync Frame to Band Button
         GloveIconButton(
             active = false,
-            accentColor = RideColors.Emerald,
+            accentColor = MaxapacityColors.TronCyan,
             onClick = onForceSync
         ) {
             SyncGlyph(
-                color = RideColors.Emerald,
-                modifier = Modifier.size(22.dp)
+                color = MaxapacityColors.TronCyan,
+                modifier = Modifier.size(21.dp)
             )
         }
     }
@@ -967,15 +1060,16 @@ private fun GloveIconButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = Modifier
             .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (active) accentColor.copy(alpha = 0.18f) else RideColors.CockpitGlassTranslucent)
+            .clip(shape)
+            .background(if (active) accentColor.copy(alpha = 0.14f) else MaxapacityColors.GraphiteGlass)
             .border(
-                width = 1.dp,
-                color = if (active) accentColor else RideColors.SubtleBorder,
-                shape = RoundedCornerShape(14.dp)
+                width = if (active) 1.5.dp else 1.dp,
+                color = if (active) accentColor else MaxapacityColors.GraphiteBorder,
+                shape = shape
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -994,28 +1088,30 @@ private fun BottomRiderControlDock(
     onToggleOptionalRoute: () -> Unit,
     onToggleDemoSim: () -> Unit
 ) {
+    val dockShape = RoundedCornerShape(12.dp)
+    val buttonShape = RoundedCornerShape(10.dp)
     val primaryBrush = remember(state.rideActive) {
         if (state.rideActive) {
-            Brush.horizontalGradient(listOf(RideColors.DangerCoral, Color(0xFFDC2626)))
+            MaxapacityColors.AlertGradient
         } else {
-            Brush.horizontalGradient(listOf(RideColors.ElectricCyan, RideColors.Emerald))
+            MaxapacityColors.VoltageGradient
         }
     }
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(RideColors.CockpitGlassTranslucent)
-            .border(1.dp, RideColors.SubtleBorder, RoundedCornerShape(24.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .clip(dockShape)
+            .background(MaxapacityColors.GraphiteGlass)
+            .border(1.dp, MaxapacityColors.GraphiteBorder, dockShape)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Giant Primary Rider Action Pill
+        // Electric Voltage Yellow -> Tron Cyan Primary Action CTA (flips to high-contrast alert red when active)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .height(56.dp)
+                .clip(buttonShape)
                 .background(primaryBrush)
                 .clickable(onClick = onToggleRide),
             contentAlignment = Alignment.Center
@@ -1023,26 +1119,30 @@ private fun BottomRiderControlDock(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = if (state.rideActive) "STOP RIDE MAP" else "START ALWAYS-ON MAP",
-                    fontSize = 16.sp,
+                    fontSize = 15.5.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 0.8.sp,
-                    color = if (state.rideActive) RideColors.CrispWhite else RideColors.Obsidian
+                    letterSpacing = 1.6.sp,
+                    color = if (state.rideActive) MaxapacityColors.WarmInk else MaxapacityColors.DarkInk
                 )
                 Text(
                     text = if (state.rideActive) {
-                        "STREAMING LIVE TO BAND 11 · ${if (state.optionalRoute != null) "ROUTE OVERLAY" else "FREE-RIDE"}"
+                        "STREAMING TO BAND 11 · ${if (state.optionalRoute != null) "ROUTE OVERLAY" else "FREE-RIDE"}"
                     } else {
-                        "FREE-RIDE MODE · NO DESTINATION NEEDED"
+                        "FREE-RIDE TELEMETRY · ZERO DESTINATION NEEDED"
                     },
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 0.6.sp,
-                    color = if (state.rideActive) RideColors.CrispWhite.copy(alpha = 0.88f) else RideColors.Obsidian.copy(alpha = 0.78f)
+                    letterSpacing = 1.2.sp,
+                    color = if (state.rideActive) {
+                        MaxapacityColors.WarmInk.copy(alpha = 0.88f)
+                    } else {
+                        MaxapacityColors.DarkInk.copy(alpha = 0.78f)
+                    }
                 )
             }
         }
 
-        // Secondary Glove-Friendly Toggle Chips
+        // Secondary Glove-Friendly Race-Team Toggle Chips
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1050,21 +1150,21 @@ private fun BottomRiderControlDock(
             DockToggleChip(
                 label = if (state.keepBandScreenOn) "AOD LOCK" else "AOD OFF",
                 active = state.keepBandScreenOn,
-                activeColor = RideColors.Emerald,
+                activeColor = MaxapacityColors.OkEmerald,
                 modifier = Modifier.weight(1f),
                 onClick = onToggleAodLock
             )
             DockToggleChip(
                 label = if (state.optionalRoute != null) "ROUTE ON" else "FREE RIDE",
                 active = state.optionalRoute != null,
-                activeColor = RideColors.ElectricCyan,
+                activeColor = MaxapacityColors.TronCyan,
                 modifier = Modifier.weight(1f),
                 onClick = onToggleOptionalRoute
             )
             DockToggleChip(
                 label = if (demoSimRunning) "SIM ACTIVE" else "DEMO SIM",
                 active = demoSimRunning,
-                activeColor = RideColors.Amber,
+                activeColor = MaxapacityColors.VoltageYellow,
                 modifier = Modifier.weight(1f),
                 onClick = onToggleDemoSim
             )
@@ -1080,15 +1180,16 @@ private fun DockToggleChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (active) activeColor.copy(alpha = 0.16f) else RideColors.CockpitElevated)
+            .height(40.dp)
+            .clip(shape)
+            .background(if (active) activeColor.copy(alpha = 0.14f) else MaxapacityColors.GraphiteCard)
             .border(
-                width = 1.dp,
-                color = if (active) activeColor else RideColors.SubtleBorder,
-                shape = RoundedCornerShape(13.dp)
+                width = if (active) 1.5.dp else 1.dp,
+                color = if (active) activeColor else MaxapacityColors.GraphiteBorder,
+                shape = shape
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp),
@@ -1097,16 +1198,17 @@ private fun DockToggleChip(
     ) {
         Box(
             modifier = Modifier
-                .size(6.dp)
+                .size(5.5.dp)
                 .clip(CircleShape)
-                .background(if (active) activeColor else RideColors.DimSteel)
+                .background(if (active) activeColor else MaxapacityColors.DimGraphite)
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = label,
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (active) activeColor else RideColors.MutedSteel,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.0.sp,
+            color = if (active) activeColor else MaxapacityColors.MutedGraphite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1121,23 +1223,26 @@ private fun CompassGlyph(
 ) {
     Canvas(modifier = modifier) {
         val c = Offset(size.width / 2f, size.height / 2f)
-        val r = size.minDimension * 0.42f
+        val r = size.minDimension * 0.44f
         val angle = if (headingUp) 0f else -headingDeg
         rotate(degrees = angle, pivot = c) {
             val northNeedle = Path().apply {
                 moveTo(c.x, c.y - r)
-                lineTo(c.x + r * 0.42f, c.y)
-                lineTo(c.x - r * 0.42f, c.y)
+                lineTo(c.x + r * 0.44f, c.y)
+                lineTo(c.x - r * 0.44f, c.y)
                 close()
             }
             val southNeedle = Path().apply {
                 moveTo(c.x, c.y + r)
-                lineTo(c.x + r * 0.42f, c.y)
-                lineTo(c.x - r * 0.42f, c.y)
+                lineTo(c.x + r * 0.44f, c.y)
+                lineTo(c.x - r * 0.44f, c.y)
                 close()
             }
-            drawPath(northNeedle, color = if (headingUp) RideColors.ElectricCyan else RideColors.DangerCoral)
-            drawPath(southNeedle, color = RideColors.MutedSteel)
+            drawPath(
+                northNeedle,
+                color = if (headingUp) MaxapacityColors.TronCyan else MaxapacityColors.VoltageYellow
+            )
+            drawPath(southNeedle, color = MaxapacityColors.MutedGraphite)
         }
     }
 }
@@ -1151,16 +1256,16 @@ private fun MapThemeGlyph(
         val c = Offset(size.width / 2f, size.height / 2f)
         val r = size.minDimension * 0.34f
         if (dark) {
-            // Crescent moon
-            drawCircle(color = RideColors.Amber, radius = r, center = c)
+            // Voltage Yellow crescent moon
+            drawCircle(color = MaxapacityColors.VoltageYellow, radius = r, center = c)
             drawCircle(
-                color = RideColors.CockpitGlass,
+                color = MaxapacityColors.GraphiteCard,
                 radius = r * 0.85f,
                 center = Offset(c.x + r * 0.45f, c.y - r * 0.3f)
             )
         } else {
-            // Crisp sun
-            drawCircle(color = RideColors.CrispWhite, radius = r * 0.65f, center = c)
+            // Crisp Chrome sun
+            drawCircle(color = MaxapacityColors.ChromeSilver, radius = r * 0.65f, center = c)
             for (i in 0 until 8) {
                 val rad = i * (PI / 4.0)
                 val p1 = Offset(
@@ -1171,7 +1276,7 @@ private fun MapThemeGlyph(
                     (c.x + cos(rad) * r * 1.3f).toFloat(),
                     (c.y + sin(rad) * r * 1.3f).toFloat()
                 )
-                drawLine(RideColors.CrispWhite, p1, p2, strokeWidth = 2f, cap = StrokeCap.Round)
+                drawLine(MaxapacityColors.ChromeSilver, p1, p2, strokeWidth = 2f, cap = StrokeCap.Round)
             }
         }
     }
@@ -1219,7 +1324,7 @@ private fun buildRiderPointGeoJson(lat: Double, lon: Double): String {
 }
 
 private fun buildHeadingRayGeoJson(lat: Double, lon: Double, headingDeg: Float): String {
-    val distMeters = 45.0
+    val distMeters = 48.0
     val rad = Math.toRadians(headingDeg.toDouble())
     val dLat = (distMeters * cos(rad)) / 111_320.0
     val dLon = (distMeters * sin(rad)) / (111_320.0 * cos(Math.toRadians(lat)).coerceAtLeast(0.01))

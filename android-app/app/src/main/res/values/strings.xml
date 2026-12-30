@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">RideBand Nav</string>
-    <string name="notif_channel_name">RideBand Live Map Streaming</string>
+    <string name="app_name">MAXAPACITY Nav</string>
+    <string name="notif_channel_name">MAXAPACITY Live Map Streaming</string>
     <string name="notif_channel_desc">Streams live map frames and GPS heading to Xiaomi Smart Band 11</string>
-    <string name="notif_title">RideBand Live Map Active</string>
+    <string name="notif_title">MAXAPACITY Nav Active</string>
     <string name="notif_text_default">Streaming always-on map to Xiaomi Smart Band 11</string>
 </resources>

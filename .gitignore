@@ -32,4 +32,5 @@ android-app/captures/
 # Third-party reference dumps (never commit)
 apk/
 unpacked/
+release-v*/
 *.log

@@ -19,6 +19,8 @@ interface BandTransport {
     suspend fun disconnect()
     suspend fun sendJson(json: String): Boolean
 
+    suspend fun launchApp() {}
+
     suspend fun sideloadRpk(
         rpkBytes: ByteArray,
         appId: String = "com.rideband.nav"

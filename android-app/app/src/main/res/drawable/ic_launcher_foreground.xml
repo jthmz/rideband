@@ -3,10 +3,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Trailing Tron Cyan Energy Chevron ("Yellow leads, Cyan trails") -->
     <path
-        android:fillColor="#00E5A3"
-        android:pathData="M54,24 L74,78 L54,66 L34,78 Z" />
+        android:fillColor="#1FE0FA"
+        android:pathData="M54,32 L81,81 L68,81 L54,56 L40,81 L27,81 Z" />
+    <!-- Leading Voltage Yellow MAXAPACITY Geometric M-Nav / Lightning Chevron -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,32 L66,68 L54,60 L42,68 Z" />
+        android:fillColor="#FFEA19"
+        android:pathData="M54,23 L82,76 L70,76 L58,53 L54,62 L50,53 L38,76 L26,76 Z" />
+    <!-- Crisp Neo-Chrome Center Navigation Spearhead -->
+    <path
+        android:fillColor="#E0E8EC"
+        android:pathData="M54,33 L59,45 L54,42 L49,45 Z" />
+    <!-- Dark Ink Precision Cutout Core -->
+    <path
+        android:fillColor="#131316"
+        android:pathData="M54,64 L62,79 L46,79 Z" />
 </vector>

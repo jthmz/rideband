@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2.0 — 2026-12-29
+
+**MAXAPACITY Edition + Hardware-Verified Xiaomi Smart Band 11 SPP v2 Stack**
+
+### Highlights
+- **MAXAPACITY V4 Race-Team × Tron Neo-Chrome Skin**:
+  - Full Voltage Yellow (`#FFEA19`), Tron Cyan (`#1FE0FA`), and Graphite (`#131316`) branding across Android (`MAXAPACITY Nav`), Band 11 Vela `.rpk` (`MAXAPACITY`), custom launcher icon, regenerated Band 11 PNG chevron/icon/backdrop assets, and RideBand Studio simulator.
+- **Hardware-Verified Xiaomi Smart Band 11 (`miwear.watch.q66gl`) SPP v2 Protocol**:
+  - Step 0 SPP v1 version probe (`BA DC FE ... EF`) → SPP v2 L1 (`A5 A5`, **CRC-16/ARC**, `L1StartReq`, per-DATA `ACK`/`NAK` window).
+  - Exact proto2 `ACCOUNT 1/26 & 1/27` mutual auth (`HKDF-SHA256 "miwear-auth"`, AES-128-CCM `CompanionDevice`, post-auth **AES-128-CTR `IV=key`**).
+  - Complete `THIRDPARTY_APP` (`20/0` installed list & fingerprint lookup, `20/4` launch app, `20/6 → 20/7` phone app status sync, `20/8 & 20/9` bidirectional Interconnect messaging) and `MASS` (`20/1 + 22/0` + L2 channel-2 `.rpk` sideloading with MD5 & CRC32).
+  - **One-Tap Band 11 Setup**: Auto-Detect Bonded Band 11 MAC from Android Bluetooth stack + fixed `XiaomiFit.main.log` `encryptKey` extraction (ignoring `beaconKey`/`irqKey`/`token`).
+
 ## v0.1.0 — 2026-12-29
 
 Initial public release of **RideBand** — always-on free-ride map navigation for **Xiaomi Smart Band 11** (`212 × 520` pill AMOLED, HyperOS 4 / Xiaomi Vela) and Android.
